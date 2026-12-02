@@ -1,0 +1,99 @@
+<header class="admin-header">
+  <div class="admin-header-inner">
+    <span class="brand">DasaMode</span>
+    <button class="sign-out"
+            type="button"
+            (click)="signOut()"
+            [disabled]="signingOut()">
+      {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+    </button>
+  </div>
+</header>
+
+<main class="admin-content">
+  <div class="page-heading">
+    <h1>{{ showAdministration ? 'Administration' : 'Staff Dashboard' }}</h1>
+    @if (showAdministration) {
+      <a class="back-link" routerLink="/admin">Back to Staff Dashboard</a>
+    } @else if (session()?.userName; as userName) {
+    <p>Welcome, {{ userName }}.</p>
+    }
+  </div>
+
+  @if (message()) {
+  <p role="alert">{{ message() }}</p>
+  }
+
+  @if (loadingSession()) {
+  <p role="status">Loading dashboard…</p>
+  } @else if (sessionError()) {
+  <p role="alert">{{ sessionError() }}</p>
+  <button type="button" (click)="loadSession()">Try again</button>
+  } @else if (showAdministration) {
+    @if (session()?.isAdmin) {
+  <section class="section-grid" aria-label="Administration sections">
+    <a class="section-card" routerLink="/admin/users">
+      <span class="section-title">Staff</span>
+      <span class="section-description">Manage staff accounts and roles.</span>
+      <strong>Open Users</strong>
+      <span class="section-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <a class="section-card" routerLink="/admin/departments">
+      <span class="section-title">Catalog Setup</span>
+      <span class="section-description">Manage product departments.</span>
+      <strong>Open Departments</strong>
+      <span class="section-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="section-card" routerLink="/admin/SleeveStyles">
+      <span class="section-title">Sleeve-styles Setup</span>
+      <span class="section-description">Manage product sleeve-styles .</span>
+      <strong>Open sleeve-styles</strong>
+      <span class="section-arrow" aria-hidden="true">→</span>
+    </a>
+  </section>
+    }
+  } @else if (session(); as staff) {
+  <section class="section-grid" aria-label="Staff sections">
+    @if (staff.isAdmin) {
+    <a class="section-card" routerLink="/admin/administration">
+      <span class="section-icon" aria-hidden="true">
+        <span class="user-symbol"></span>
+      </span>
+      <span class="section-title">Administration</span>
+      <span class="section-description">Manage staff and catalog settings.</span>
+      <strong>Open Administration</strong>
+      <span class="section-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <article class="section-card">
+      <span class="section-title">Products</span>
+      <span class="section-description">
+        Manage the catalogue, categories, sizes, colours, and prices.
+      </span>
+      <strong>Coming soon</strong>
+    </article>
+    }
+
+    <article class="section-card">
+      <span class="section-title">Inventory</span>
+      <span class="section-description">Check stock by size and colour.</span>
+      <strong>Coming soon</strong>
+    </article>
+
+    @if (staff.isAdmin) {
+    <article class="section-card">
+      <span class="section-title">Customers</span>
+      <span class="section-description">View customer profiles and order history.</span>
+      <strong>Coming soon</strong>
+    </article>
+
+    <article class="section-card">
+      <span class="section-title">Orders</span>
+      <span class="section-description">Track orders, fulfillment, and returns.</span>
+      <strong>Coming soon</strong>
+    </article>
+    }
+  </section>
+  }
+</main>

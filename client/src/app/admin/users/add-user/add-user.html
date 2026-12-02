@@ -1,0 +1,64 @@
+<header class="admin-header">
+  <div class="header-content">
+    <span class="brand">DasaMode</span>
+    <a class="button button-secondary" routerLink="/admin/users">
+      <span aria-hidden="true">←</span> Back to users
+    </a>
+  </div>
+</header>
+
+<main class="add-page" aria-labelledby="add-title">
+  <h1 id="add-title">Add user</h1>
+
+  <form class="add-card" [formGroup]="form" (ngSubmit)="createUser()"
+        [attr.aria-busy]="saving()">
+    <div class="fields">
+      <div class="field">
+        <label for="userName">Username</label>
+        <input id="userName" type="text" formControlName="userName"
+               autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" formControlName="email" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" formControlName="password"
+               autocomplete="new-password" required>
+      </div>
+
+      <div class="field">
+        <label for="role">Role</label>
+        <select id="role" formControlName="role" required
+                [attr.aria-describedby]="loadingRoles() || rolesError() || !roles().length ? 'role-status' : null">
+          <option value="" disabled>Select a role</option>
+          @for (role of roles(); track role) {
+            <option [value]="role">{{ role }}</option>
+          }
+        </select>
+        @if (loadingRoles()) {
+          <p class="field-hint" id="role-status" role="status">Loading roles…</p>
+        } @else if (rolesError()) {
+          <p class="field-error" id="role-status" role="alert">{{ rolesError() }}</p>
+        } @else if (!roles().length) {
+          <p class="field-hint" id="role-status">No roles available.</p>
+        }
+      </div>
+    </div>
+
+    @if (saveError()) {
+      <p class="notice error" role="alert">{{ saveError() }}</p>
+    }
+
+    <div class="form-actions">
+      <a class="button button-secondary" routerLink="/admin/users">Cancel</a>
+      <button class="button button-primary" type="submit"
+              [disabled]="form.invalid || loadingRoles() || !!rolesError() || !roles().length || saving()">
+        {{ saving() ? 'Creating…' : 'Create user' }}
+      </button>
+    </div>
+  </form>
+</main>

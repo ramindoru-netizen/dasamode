@@ -1,0 +1,133 @@
+:host {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  background: #f7f4f1;
+  color: #211d1b;
+  font: 1rem/1.35 Georgia, serif;
+}
+
+.login-card {
+  width: min(100%, 46rem);
+  overflow: hidden;
+  border: 1px solid #b9ada7;
+  border-radius: 0.75rem;
+  background: #ede9e6;
+}
+
+.login-brand {
+  padding: 0.35rem clamp(1.4rem, 4vw, 2.25rem);
+  background: #8a7a73;
+  color: #fffdfa;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.login-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+form {
+  display: grid;
+  align-content: center;
+  gap: 0.85rem;
+  padding: 1.85rem clamp(1.4rem, 4vw, 2.25rem) 2.5rem;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  line-height: 1.05;
+}
+
+p {
+  margin: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+input,
+button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #8a7a73;
+  border-radius: 0.35rem;
+  font: inherit;
+}
+
+input {
+  background: #f6f2ef;
+  color: inherit;
+}
+
+button {
+  margin-top: 0.65rem;
+  border-color: transparent;
+  background: #769ab8;
+  color: #171f28;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #8dadc9;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  background: #a6bbc9;
+  color: #34434e;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid #283f56;
+  outline-offset: 2px;
+}
+
+[role='status'] {
+  color: #842c31;
+  overflow-wrap: anywhere;
+}
+
+[role='status']:empty {
+  margin-top: -0.85rem;
+}
+
+.login-welcome {
+  display: grid;
+  align-content: center;
+  min-height: 21.5rem;
+  padding: clamp(1.4rem, 5vw, 3rem);
+  background:
+    radial-gradient(circle at 102% 109%,
+      transparent 25%, #ffffff55 25.25%, transparent 25.55%,
+      transparent 39%, #ffffff55 39.25%, transparent 39.55%,
+      transparent 55%, #ffffff55 55.25%, transparent 55.55%,
+      transparent 75%, #ffffff55 75.25%, transparent 75.55%,
+      transparent 96%, #ffffff55 96.25%, transparent 96.55%),
+    linear-gradient(145deg, #8baac2, #7498b6);
+  color: #fffdfa;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 440px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .login-welcome {
+    display: none;
+  }
+}

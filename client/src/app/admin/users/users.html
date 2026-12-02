@@ -1,0 +1,99 @@
+<header class="admin-header">
+  <div class="header-content">
+    <span class="brand">DasaMode</span>
+    <a class="button button-secondary" routerLink="/admin/administration">Admin Panel</a>
+  </div>
+</header>
+
+<main class="users-page" aria-labelledby="users-title">
+  <div class="page-heading">
+    <h1 id="users-title" #usersHeading tabindex="-1">Users</h1>
+    <a class="button button-primary" routerLink="/admin/users/add">
+      <span aria-hidden="true">+</span> Add user
+    </a>
+  </div>
+
+  @if (loading()) {
+    <p class="notice" role="status">Loading users…</p>
+  } @else if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+    <button class="button button-secondary" type="button" (click)="loadUsers()">Try again</button>
+  } @else if (users().length === 0) {
+    <p class="notice">No users found.</p>
+  } @else {
+    <div class="table-container" role="region" aria-label="Users table" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col">Email</th>
+            <th scope="col">Roles</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr>
+              <th scope="row">{{ user.userName ?? '—' }}</th>
+              <td>{{ user.email ?? '—' }}</td>
+              <td>
+                @for (role of user.roles; track $index) {
+                  <span class="role">{{ role }}</span>
+                } @empty {
+                  —
+                }
+              </td>
+              <td>
+                <div class="user-actions">
+                  <a class="button button-icon" title="Edit"
+                     [routerLink]="['/admin/users', user.id, 'edit']"
+                     [attr.aria-label]="'Edit ' + (user.userName || user.email || 'user')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="m4 20 4.25-1 11-11a2.3 2.3 0 0 0-3.25-3.25l-11 11L4 20Z"/>
+                      <path d="m14.5 6.25 3.25 3.25"/>
+                    </svg>
+                  </a>
+                  <button class="button button-icon" type="button" title="Delete"
+                          [attr.aria-label]="'Delete ' + (user.userName || user.email || 'user')"
+                          aria-haspopup="dialog"
+                          [disabled]="deleting()"
+                          (click)="openDeleteDialog(user, deleteDialog)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</main>
+
+<dialog #deleteDialog aria-labelledby="delete-title" aria-describedby="delete-description"
+        (cancel)="preventCancelWhileDeleting($event)" (close)="onDeleteDialogClosed()">
+  <header class="dialog-header">
+    <h2 id="delete-title">Delete user?</h2>
+  </header>
+  <div class="dialog-content">
+    <p id="delete-description">
+      Delete the account for <strong>{{ selectedUser()?.userName || selectedUser()?.email || 'this user' }}</strong>?
+      This action is permanent.
+    </p>
+    @if (deleteError()) {
+      <p class="notice error" role="alert">{{ deleteError() }}</p>
+    }
+    <div class="dialog-actions">
+      <button class="button button-secondary" type="button" autofocus
+              [disabled]="deleting()" (click)="deleteDialog.close()">
+        Cancel
+      </button>
+      <button class="button button-danger" type="button" [disabled]="deleting() || !selectedUser()"
+              (click)="confirmDelete(deleteDialog, usersHeading)">
+        {{ deleting() ? 'Deleting…' : 'Delete user' }}
+      </button>
+    </div>
+  </div>
+</dialog>
