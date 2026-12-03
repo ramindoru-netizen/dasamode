@@ -13,6 +13,13 @@ public class DasaModeDbContext : IdentityDbContext
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<SleeveStyle> SleeveStyles => Set<SleeveStyle>();
+    public DbSet<NecklinesCollars> NecklinesCollars => Set<NecklinesCollars>();
+    public DbSet<Seasons> Seasons => Set<Seasons>();
+    public DbSet<Patterns> Patterns => Set<Patterns>();
+    public DbSet<GarmentStyles> GarmentStyles => Set<GarmentStyles>();
+    public DbSet<Materials> Materials => Set<Materials>();
+    public DbSet<ClosureTypes> ClosureTypes => Set<ClosureTypes>();
+    public DbSet<Occasions> Occasions => Set<Occasions>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,6 +42,76 @@ public class DasaModeDbContext : IdentityDbContext
                 .HasMaxLength(100);
 
             entity.HasIndex(style => style.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<NecklinesCollars>(entity =>
+        {
+            entity.Property(style => style.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(style => style.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Seasons>(entity =>
+        {
+            entity.Property(season => season.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(season => season.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Patterns>(entity =>
+        {
+            entity.Property(pattern => pattern.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(pattern => pattern.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<GarmentStyles>(entity =>
+        {
+            entity.Property(style => style.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(style => style.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Materials>(entity =>
+        {
+            entity.Property(material => material.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(material => material.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<ClosureTypes>(entity =>
+        {
+            entity.Property(closureType => closureType.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(closureType => closureType.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Occasions>(entity =>
+        {
+            entity.Property(occasion => occasion.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(occasion => occasion.Name)
                 .IsUnique();
         });
     }

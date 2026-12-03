@@ -1,0 +1,99 @@
+﻿<a class="back-link" routerLink="/admin/administration">
+  Back to Administration
+</a>
+
+<div class="page-heading">
+  <h1>Occasions</h1>
+  <button type="button" (click)="openForm()" [disabled]="saving() || formOpen()">
+    + Add Occasion
+  </button>
+</div>
+
+@if (actionError()) {
+<p role="alert">{{ actionError() }}</p>
+}
+
+@if (formOpen()) {
+<form class="sleeve-form" [formGroup]="form" (ngSubmit)="saveOccasion()">
+  <h2>{{ editing() ? 'Edit occasion' : 'Add occasion' }}</h2>
+
+  <fieldset [disabled]="saving()">
+    <label for="sleeve-name">Name</label>
+    <input id="sleeve-name" formControlName="name" maxlength="100" required>
+
+    @if (editing()) {
+    <label class="status-field">
+      <input type="checkbox" formControlName="isActive">
+      Active
+    </label>
+    }
+
+    <div class="sleeve-actions">
+      <button type="submit">{{ saving() ? 'Saving...' : 'Save' }}</button>
+      <button type="button" (click)="closeForm()">Cancel</button>
+    </div>
+  </fieldset>
+</form>
+}
+
+@if (loading()) {
+<p role="status">Loading occasions...</p>
+} @else if (loadError()) {
+<p role="alert">{{ loadError() }}</p>
+<button type="button" (click)="loadOccasions()">Retry</button>
+} @else if (occasions().length === 0) {
+<p>No occasions yet.</p>
+} @else {
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Status</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (occasion of occasions(); track occasion.id) {
+    <tr>
+      <td>{{ occasion.name }}</td>
+      <td>{{ occasion.isActive ? 'Active' : 'Inactive' }}</td>
+      <td>
+        <div class="sleeve-actions">
+          <button type="button"
+                  (click)="openForm(occasion)"
+                  [disabled]="saving() || formOpen()"
+                  [attr.aria-label]="'Edit ' + occasion.name">
+            Edit
+          </button>
+
+          <button type="button"
+                  (click)="occasionToDelete.set(occasion); deleteDialog.showModal()"
+                  [disabled]="saving() || formOpen()"
+                  [attr.aria-label]="'Delete ' + occasion.name">
+            Delete
+          </button>
+        </div>
+      </td>
+    </tr>
+    }
+  </tbody>
+</table>
+
+<dialog #deleteDialog class="delete-dialog" aria-labelledby="delete-sleeve-title">
+  <h2 id="delete-sleeve-title">Delete occasion?</h2>
+
+  @if (occasionToDelete(); as occasion) {
+  <p><strong>{{ occasion.name }}</strong> will be permanently deleted.</p>
+
+  <div class="sleeve-actions">
+    <button type="button" autofocus (click)="deleteDialog.close()">
+      Cancel
+    </button>
+    <button type="button"
+            (click)="deleteDialog.close(); deleteOccasion(occasion)">
+      Delete occasion
+    </button>
+  </div>
+  }
+</dialog>
+}

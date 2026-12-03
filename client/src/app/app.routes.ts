@@ -7,6 +7,13 @@ import { AddUser } from './admin/users/add-user/add-user';
 import { EditUser } from './admin/users/edit-user/edit-user';
 import { Departments } from './admin/departments/departments';
 import { SleeveStyles } from './admin/sleeve-styles/sleeve-styles';
+import { NecklinesCollars } from './admin/necklines-collars/necklines-collars';
+import { Seasons } from './admin/seasons/seasons';
+import { Patterns } from './admin/patterns/patterns';
+import { GarmentStyles } from './admin/garment-styles/garment-styles';
+import { Materials } from './admin/materials/materials';
+import { ClosureTypes } from './admin/closure-types/closure-types';
+import { Occasions } from './admin/occasions/occasions';
 function requireStaffSession(adminOnly = false): CanActivateFn {
   return async () => {
     const router = inject(Router);
@@ -48,6 +55,13 @@ export const routes: Routes = [
   },
   { path: 'admin', component: Panel, canActivate: [staffGuard] },
   { path: 'admin/departments', component: Departments, canActivate: [adminGuard] },
-  { path: 'admin/SleeveStyles', component: SleeveStyles, canActivate: [adminGuard] },
+  { path: 'admin/sleeve-styles', component: SleeveStyles, canActivate: [adminGuard] },
+  { path: 'admin/necklines-collars', component: NecklinesCollars, canActivate: [adminGuard] },
+  { path: 'admin/seasons', component: Seasons, canActivate: [adminGuard] },
+  { path: 'admin/patterns', component: Patterns, canActivate: [adminGuard] },
+  { path: 'admin/garment-styles', component: GarmentStyles, canActivate: [adminGuard] },
+  { path: 'admin/materials', component: Materials, canActivate: [adminGuard] },
+  { path: 'admin/closure-types', component: ClosureTypes, canActivate: [adminGuard] },
+  { path: 'admin/occasions', component: Occasions, canActivate: [adminGuard] },
   
 ];
