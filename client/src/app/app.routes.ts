@@ -14,6 +14,8 @@ import { GarmentStyles } from './admin/garment-styles/garment-styles';
 import { Materials } from './admin/materials/materials';
 import { ClosureTypes } from './admin/closure-types/closure-types';
 import { Occasions } from './admin/occasions/occasions';
+import { Colors } from './admin/colors/colors';
+import co from '@angular/common/locales/co';
 function requireStaffSession(adminOnly = false): CanActivateFn {
   return async () => {
     const router = inject(Router);
@@ -63,5 +65,6 @@ export const routes: Routes = [
   { path: 'admin/materials', component: Materials, canActivate: [adminGuard] },
   { path: 'admin/closure-types', component: ClosureTypes, canActivate: [adminGuard] },
   { path: 'admin/occasions', component: Occasions, canActivate: [adminGuard] },
+  { path: 'admin/colors', component: Colors, canActivate: [adminGuard] },
   
 ];

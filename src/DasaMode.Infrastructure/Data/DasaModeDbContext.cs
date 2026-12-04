@@ -12,6 +12,7 @@ public class DasaModeDbContext : IdentityDbContext
     }
 
     public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Color> Colors => Set<Color>();
     public DbSet<SleeveStyle> SleeveStyles => Set<SleeveStyle>();
     public DbSet<NecklinesCollars> NecklinesCollars => Set<NecklinesCollars>();
     public DbSet<Seasons> Seasons => Set<Seasons>();
@@ -32,6 +33,19 @@ public class DasaModeDbContext : IdentityDbContext
                 .HasMaxLength(100);
 
             entity.HasIndex(department => department.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Color>(entity =>
+        {
+            entity.Property(color => color.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(color => color.HexCode)
+                .HasMaxLength(7);
+
+            entity.HasIndex(color => color.Name)
                 .IsUnique();
         });
 
