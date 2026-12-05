@@ -13,6 +13,8 @@ public class DasaModeDbContext : IdentityDbContext
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Color> Colors => Set<Color>();
+    public DbSet<SizeGroup> SizeGroups => Set<SizeGroup>();
+    public DbSet<SizeOption> SizeOptions => Set<SizeOption>();
     public DbSet<SleeveStyle> SleeveStyles => Set<SleeveStyle>();
     public DbSet<NecklinesCollars> NecklinesCollars => Set<NecklinesCollars>();
     public DbSet<Seasons> Seasons => Set<Seasons>();
@@ -47,6 +49,31 @@ public class DasaModeDbContext : IdentityDbContext
 
             entity.HasIndex(color => color.Name)
                 .IsUnique();
+        });
+
+        modelBuilder.Entity<SizeGroup>(entity =>
+        {
+            entity.Property(group => group.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(group => group.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<SizeOption>(entity =>
+        {
+            entity.Property(option => option.Label)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(option => new { option.SizeGroupId, option.Label })
+                .IsUnique();
+
+            entity.HasOne<SizeGroup>()
+                .WithMany()
+                .HasForeignKey(option => option.SizeGroupId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<SleeveStyle>(entity =>

@@ -15,6 +15,9 @@ import { Materials } from './admin/materials/materials';
 import { ClosureTypes } from './admin/closure-types/closure-types';
 import { Occasions } from './admin/occasions/occasions';
 import { Colors } from './admin/colors/colors';
+import { SizeGroups } from './admin/size-groups/size-groups';
+import { SizeOptions } from './admin/size-options/size-options';
+import { Sizes } from './admin/sizes/sizes';
 import co from '@angular/common/locales/co';
 function requireStaffSession(adminOnly = false): CanActivateFn {
   return async () => {
@@ -66,5 +69,8 @@ export const routes: Routes = [
   { path: 'admin/closure-types', component: ClosureTypes, canActivate: [adminGuard] },
   { path: 'admin/occasions', component: Occasions, canActivate: [adminGuard] },
   { path: 'admin/colors', component: Colors, canActivate: [adminGuard] },
+  { path: 'admin/sizes', component: Sizes, canActivate: [adminGuard] },
+  { path: 'admin/size-groups', component: SizeGroups, canActivate: [adminGuard] },
+  { path: 'admin/size-options', component: SizeOptions, canActivate: [adminGuard] },
   
 ];

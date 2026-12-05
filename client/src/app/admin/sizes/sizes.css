@@ -1,0 +1,90 @@
+:host {
+  --ink: #211d1b;
+  --stone: #ede9e6;
+  --blue: #8dadc9;
+  --mist: #dae2f4;
+  --line: #b9ada7;
+  display: block;
+  min-height: 100svh;
+  background: #f7f4f1;
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.sizes-page {
+  box-sizing: border-box;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 7vw, 5rem) clamp(1rem, 5vw, 3rem);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: #334f67;
+  text-underline-offset: 0.2em;
+}
+
+.page-heading {
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.page-heading h1 {
+  margin: 0 0 0.45rem;
+  font: 700 clamp(2.35rem, 6vw, 4rem)/1.05 Georgia, serif;
+}
+
+.page-heading p {
+  margin: 0;
+  color: #514643;
+}
+
+.size-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.section-card {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.4rem;
+  min-height: 9rem;
+  padding: 1.4rem 3.1rem 1.4rem 1.4rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--blue);
+  border-radius: 0.75rem;
+  background: var(--stone);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.section-card:hover {
+  background: var(--mist);
+  border-color: #58748c;
+}
+
+.section-card:focus-visible,
+.back-link:focus-visible {
+  outline: 3px solid #283f56;
+  outline-offset: 3px;
+}
+
+.section-title {
+  font: 700 1.5rem/1.2 Georgia, serif;
+}
+
+.section-description {
+  color: #514643;
+  font-size: 0.95rem;
+}
+
+.section-arrow {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.1rem;
+  color: #334f67;
+  font-size: 1.35rem;
+}
