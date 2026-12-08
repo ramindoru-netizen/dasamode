@@ -23,6 +23,10 @@ public class DasaModeDbContext : IdentityDbContext
     public DbSet<Materials> Materials => Set<Materials>();
     public DbSet<ClosureTypes> ClosureTypes => Set<ClosureTypes>();
     public DbSet<Occasions> Occasions => Set<Occasions>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ProductType> ProductTypes => Set<ProductType>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductDepartment> ProductDepartments => Set<ProductDepartment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +40,80 @@ public class DasaModeDbContext : IdentityDbContext
 
             entity.HasIndex(department => department.Name)
                 .IsUnique();
+        });
+
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.Property(category => category.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(category => category.Slug)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(category => category.Name)
+                .IsUnique();
+            entity.HasIndex(category => category.Slug)
+                .IsUnique();
+            entity.HasOne<Category>()
+                .WithMany()
+                .HasForeignKey(category => category.ParentCategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ProductType>(entity =>
+        {
+            entity.Property(productType => productType.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasIndex(productType => productType.Name)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.Property(product => product.Name)
+                .IsRequired()
+                .HasMaxLength(200);
+            entity.Property(product => product.StyleCode)
+                .HasMaxLength(100);
+            entity.Property(product => product.Slug)
+                .IsRequired()
+                .HasMaxLength(200);
+            entity.Property(product => product.Explain1).HasMaxLength(500);
+            entity.Property(product => product.Explain2).HasMaxLength(500);
+            entity.Property(product => product.Description1).HasMaxLength(2000);
+            entity.Property(product => product.Description2).HasMaxLength(2000);
+            entity.Property(product => product.Status).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(product => product.Slug).IsUnique();
+
+            entity.HasOne<Category>().WithMany().HasForeignKey(product => product.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<ProductType>().WithMany().HasForeignKey(product => product.ProductTypeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<SizeGroup>().WithMany().HasForeignKey(product => product.SizeGroupId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<GarmentStyles>().WithMany().HasForeignKey(product => product.GarmentStyleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Patterns>().WithMany().HasForeignKey(product => product.PatternId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Materials>().WithMany().HasForeignKey(product => product.MaterialId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<ClosureTypes>().WithMany().HasForeignKey(product => product.ClosureTypeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<NecklinesCollars>().WithMany().HasForeignKey(product => product.NecklineCollarId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<SleeveStyle>().WithMany().HasForeignKey(product => product.SleeveStyleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Seasons>().WithMany().HasForeignKey(product => product.SeasonId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Occasions>().WithMany().HasForeignKey(product => product.OccasionId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ProductDepartment>(entity =>
+        {
+            entity.HasKey(productDepartment => new { productDepartment.ProductId, productDepartment.DepartmentId });
+
+            entity.HasOne(productDepartment => productDepartment.Product)
+                .WithMany(product => product.ProductDepartments)
+                .HasForeignKey(productDepartment => productDepartment.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(productDepartment => productDepartment.Department)
+                .WithMany(department => department.ProductDepartments)
+                .HasForeignKey(productDepartment => productDepartment.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Color>(entity =>

@@ -22,6 +22,46 @@ namespace DasaMode.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ParentCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("ParentCategoryId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("Categories");
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.ClosureTypes", b =>
                 {
                     b.Property<int>("Id")
@@ -216,6 +256,160 @@ namespace DasaMode.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Patterns");
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ClosureTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description1")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Description2")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Explain1")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Explain2")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("GarmentStyleId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("NecklineCollarId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OccasionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatternId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SeasonId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SizeGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SleeveStyleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("StyleCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("ClosureTypeId");
+
+                    b.HasIndex("GarmentStyleId");
+
+                    b.HasIndex("MaterialId");
+
+                    b.HasIndex("NecklineCollarId");
+
+                    b.HasIndex("OccasionId");
+
+                    b.HasIndex("PatternId");
+
+                    b.HasIndex("ProductTypeId");
+
+                    b.HasIndex("SeasonId");
+
+                    b.HasIndex("SizeGroupId");
+
+                    b.HasIndex("SleeveStyleId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductDepartment", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductId", "DepartmentId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.ToTable("ProductDepartments");
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ProductTypes");
                 });
 
             modelBuilder.Entity("DasaMode.Domain.Entities.Seasons", b =>
@@ -518,6 +712,93 @@ namespace DasaMode.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.Category", b =>
+                {
+                    b.HasOne("DasaMode.Domain.Entities.Category", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.Product", b =>
+                {
+                    b.HasOne("DasaMode.Domain.Entities.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DasaMode.Domain.Entities.ClosureTypes", null)
+                        .WithMany()
+                        .HasForeignKey("ClosureTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.GarmentStyles", null)
+                        .WithMany()
+                        .HasForeignKey("GarmentStyleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.Materials", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.NecklinesCollars", null)
+                        .WithMany()
+                        .HasForeignKey("NecklineCollarId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.Occasions", null)
+                        .WithMany()
+                        .HasForeignKey("OccasionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.Patterns", null)
+                        .WithMany()
+                        .HasForeignKey("PatternId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.ProductType", null)
+                        .WithMany()
+                        .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DasaMode.Domain.Entities.Seasons", null)
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.SizeGroup", null)
+                        .WithMany()
+                        .HasForeignKey("SizeGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.SleeveStyle", null)
+                        .WithMany()
+                        .HasForeignKey("SleeveStyleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductDepartment", b =>
+                {
+                    b.HasOne("DasaMode.Domain.Entities.Department", "Department")
+                        .WithMany("ProductDepartments")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DasaMode.Domain.Entities.Product", "Product")
+                        .WithMany("ProductDepartments")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.SizeOption", b =>
                 {
                     b.HasOne("DasaMode.Domain.Entities.SizeGroup", null)
@@ -576,6 +857,16 @@ namespace DasaMode.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.Department", b =>
+                {
+                    b.Navigation("ProductDepartments");
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.Product", b =>
+                {
+                    b.Navigation("ProductDepartments");
                 });
 #pragma warning restore 612, 618
         }
