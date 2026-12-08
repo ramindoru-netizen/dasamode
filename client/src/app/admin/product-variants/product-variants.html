@@ -1,0 +1,46 @@
+<main class="variants-page">
+  <a class="back-link" routerLink="/admin/products">Back to Product Sections</a>
+
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Product inventory</p>
+      <h1>Product Variants</h1>
+      <p>Manage each product's Color, Size, Quantity, and Price.</p>
+    </div>
+    <button type="button" (click)="openForm()" [disabled]="saving() || formOpen() || !products().length">+ Add Variant</button>
+  </div>
+
+  @if (actionError()) { <p class="message error" role="alert">{{ actionError() }}</p> }
+  @if (!loading() && !loadError() && !products().length) { <p class="message" role="status">Create a Product before adding variants.</p> }
+
+  @if (formOpen()) {
+    <form class="variant-form" [formGroup]="form" (ngSubmit)="saveVariant()">
+      <div class="form-heading">
+        <div><p class="eyebrow">Variant details</p><h2>{{ editing() ? 'Edit variant' : 'Add variant' }}</h2></div>
+        <span class="form-note">Color, Size, Quantity and Price define the sellable option.</span>
+      </div>
+      <fieldset [disabled]="saving()">
+        <div class="form-grid">
+          <label>Product <select formControlName="productId"><option [ngValue]="0">Select product</option>@for (item of products(); track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }</select></label>
+          <label>Color <select formControlName="colorId"><option [ngValue]="null">No color</option>@for (item of colors(); track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }</select></label>
+          <label>Size <select formControlName="sizeOptionId"><option [ngValue]="null" [disabled]="isSizeTaken(null)">No size</option>@for (item of sizeOptions(); track item.id) { <option [ngValue]="item.id" [disabled]="isSizeTaken(item.id)">{{ item.sizeGroupName }} — {{ item.name }}{{ isSizeTaken(item.id) ? ' (already added)' : '' }}</option> }</select></label>
+          <label>Quantity <input type="number" formControlName="stockQuantity" min="0" step="1" required></label>
+          <label>Price <input type="number" formControlName="price" min="0" step="0.01" required></label>
+          <label>SKU <input formControlName="sku" maxlength="100" placeholder="e.g. LINEN-BL-RED-M" required></label>
+          @if (editing()) { <label class="check-field"><input type="checkbox" formControlName="isActive"> Active</label> }
+        </div>
+        <div class="form-actions"><button type="submit">{{ saving() ? 'Saving...' : 'Save variant' }}</button><button type="button" (click)="closeForm()">Cancel</button></div>
+      </fieldset>
+    </form>
+  }
+
+  @if (loading()) { <p class="message" role="status">Loading product variants...</p> }
+  @else if (loadError()) { <p class="message error" role="alert">{{ loadError() }}</p><button type="button" (click)="load()">Retry</button> }
+  @else if (!variants().length) { <p class="message">No product variants yet.</p> }
+  @else {
+    <div class="table-shell"><table><thead><tr><th>Product</th><th>Color</th><th>Size</th><th>Quantity</th><th>Price</th><th>SKU</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      @for (variant of variants(); track variant.id) { <tr><td>{{ variant.productName }}</td><td>{{ variant.colorName || '—' }}</td><td>{{ variant.sizeOptionName || '—' }}</td><td>{{ variant.stockQuantity }}</td><td>{{ variant.price | currency }}</td><td>{{ variant.sku }}</td><td>{{ variant.isActive ? 'Active' : 'Inactive' }}</td><td><div class="form-actions"><button type="button" (click)="openForm(variant)" [disabled]="saving() || formOpen()">Edit</button><button type="button" (click)="variantToDelete.set(variant); deleteDialog.showModal()" [disabled]="saving() || formOpen()">Delete</button></div></td></tr> }
+    </tbody></table></div>
+    <dialog #deleteDialog class="delete-dialog"><h2>Delete variant?</h2>@if (variantToDelete(); as variant) { <p><strong>{{ variant.productName }} · {{ variant.sku }}</strong> will be permanently deleted.</p><div class="form-actions"><button type="button" autofocus (click)="deleteDialog.close()">Cancel</button><button type="button" (click)="deleteDialog.close(); deleteVariant(variant)">Delete variant</button></div> }</dialog>
+  }
+</main>

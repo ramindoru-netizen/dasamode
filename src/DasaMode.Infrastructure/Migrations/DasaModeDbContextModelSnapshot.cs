@@ -412,6 +412,52 @@ namespace DasaMode.Infrastructure.Migrations
                     b.ToTable("ProductTypes");
                 });
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductVariant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ColorId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SizeOptionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("StockQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ColorId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SizeOptionId");
+
+                    b.HasIndex("Sku")
+                        .IsUnique();
+
+                    b.ToTable("ProductVariants");
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.Seasons", b =>
                 {
                     b.Property<int>("Id")
@@ -799,6 +845,31 @@ namespace DasaMode.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductVariant", b =>
+                {
+                    b.HasOne("DasaMode.Domain.Entities.Color", "Color")
+                        .WithMany("ProductVariants")
+                        .HasForeignKey("ColorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.Product", "Product")
+                        .WithMany("ProductVariants")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DasaMode.Domain.Entities.SizeOption", "SizeOption")
+                        .WithMany("ProductVariants")
+                        .HasForeignKey("SizeOptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Color");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("SizeOption");
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.SizeOption", b =>
                 {
                     b.HasOne("DasaMode.Domain.Entities.SizeGroup", null)
@@ -859,6 +930,11 @@ namespace DasaMode.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.Color", b =>
+                {
+                    b.Navigation("ProductVariants");
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.Department", b =>
                 {
                     b.Navigation("ProductDepartments");
@@ -867,6 +943,13 @@ namespace DasaMode.Infrastructure.Migrations
             modelBuilder.Entity("DasaMode.Domain.Entities.Product", b =>
                 {
                     b.Navigation("ProductDepartments");
+
+                    b.Navigation("ProductVariants");
+                });
+
+            modelBuilder.Entity("DasaMode.Domain.Entities.SizeOption", b =>
+                {
+                    b.Navigation("ProductVariants");
                 });
 #pragma warning restore 612, 618
         }

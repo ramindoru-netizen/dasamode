@@ -27,6 +27,7 @@ public class DasaModeDbContext : IdentityDbContext
     public DbSet<ProductType> ProductTypes => Set<ProductType>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductDepartment> ProductDepartments => Set<ProductDepartment>();
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,6 +41,34 @@ public class DasaModeDbContext : IdentityDbContext
 
             entity.HasIndex(department => department.Name)
                 .IsUnique();
+        });
+
+        modelBuilder.Entity<ProductVariant>(entity =>
+        {
+            entity.Property(variant => variant.Sku)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(variant => variant.Price)
+                .HasPrecision(18, 2);
+            entity.HasIndex(variant => variant.Sku)
+                .IsUnique();
+            entity.HasIndex(variant => new { variant.ProductId, variant.ColorId, variant.SizeOptionId })
+                .IsUnique();
+
+            entity.HasOne(variant => variant.Product)
+                .WithMany(product => product.ProductVariants)
+                .HasForeignKey(variant => variant.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(variant => variant.Color)
+                .WithMany(color => color.ProductVariants)
+                .HasForeignKey(variant => variant.ColorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(variant => variant.SizeOption)
+                .WithMany(sizeOption => sizeOption.ProductVariants)
+                .HasForeignKey(variant => variant.SizeOptionId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Category>(entity =>

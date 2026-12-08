@@ -22,6 +22,7 @@ import { Products } from './admin/products/products';
 import { ProductSections } from './admin/product-sections/product-sections';
 import { Categories } from './admin/categories/categories';
 import { ProductTypes } from './admin/product-types/product-types';
+import { ProductVariants } from './admin/product-variants/product-variants';
 import co from '@angular/common/locales/co';
 function requireStaffSession(adminOnly = false): CanActivateFn {
   return async () => {
@@ -76,6 +77,7 @@ export const routes: Routes = [
   { path: 'admin/sizes', component: Sizes, canActivate: [adminGuard] },
   { path: 'admin/products', component: ProductSections, canActivate: [adminGuard] },
   { path: 'admin/products/manage', component: Products, canActivate: [adminGuard] },
+  { path: 'admin/products/variants', component: ProductVariants, canActivate: [adminGuard] },
   { path: 'admin/products/categories', component: Categories, canActivate: [adminGuard] },
   { path: 'admin/products/types', component: ProductTypes, canActivate: [adminGuard] },
   { path: 'admin/size-groups', component: SizeGroups, canActivate: [adminGuard] },

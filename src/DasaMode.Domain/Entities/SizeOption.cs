@@ -7,4 +7,6 @@ public class SizeOption
     public string Label { get; set; } = string.Empty;
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
+
+    public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
 }

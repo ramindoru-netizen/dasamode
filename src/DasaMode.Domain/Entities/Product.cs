@@ -32,4 +32,5 @@ public class Product
     public DateTime UpdatedAtUtc { get; set; }
 
     public ICollection<ProductDepartment> ProductDepartments { get; set; } = new List<ProductDepartment>();
+    public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
 }

@@ -9,4 +9,6 @@ public class Color
     public string? HexCode { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
 }
