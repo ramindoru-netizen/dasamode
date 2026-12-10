@@ -11,4 +11,5 @@ public class Color
     public bool IsActive { get; set; } = true;
 
     public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
+    public ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
 }

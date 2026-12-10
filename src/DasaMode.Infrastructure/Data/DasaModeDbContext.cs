@@ -28,6 +28,8 @@ public class DasaModeDbContext : IdentityDbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductDepartment> ProductDepartments => Set<ProductDepartment>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +43,84 @@ public class DasaModeDbContext : IdentityDbContext
 
             entity.HasIndex(department => department.Name)
                 .IsUnique();
+        });
+
+        modelBuilder.Entity<ProductImage>(entity =>
+        {
+            entity.ToTable("ProductImages", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_ProductImages_SortOrder",
+                    "[SortOrder] >= 0");
+
+                table.HasCheckConstraint(
+                    "CK_ProductImages_Dimensions",
+                    "[Width] > 0 AND [Height] > 0");
+
+                table.HasCheckConstraint(
+                    "CK_ProductImages_FileSize",
+                    "[FileSizeBytes] > 0");
+
+                table.HasCheckConstraint(
+                    "CK_ProductImages_ImageType",
+                    "[ImageType] BETWEEN 1 AND 6");
+
+                table.HasCheckConstraint(
+                    "CK_ProductImages_ActivePrimary",
+                    "[IsPrimary] = 0 OR [IsActive] = 1");
+            });
+
+            entity.HasKey(image => image.Id);
+
+            entity.Property(image => image.StorageKey)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(image => image.AltText)
+                .IsRequired()
+                .HasMaxLength(250);
+
+            entity.Property(image => image.ImageType)
+                .HasConversion<byte>()
+                .HasColumnType("tinyint");
+
+            entity.Property(image => image.FileSizeBytes)
+                .HasColumnType("bigint");
+
+            entity.Property(image => image.ContentType)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.Property(image => image.IsActive)
+                .HasDefaultValue(true);
+
+            entity.Property(image => image.CreatedAtUtc)
+                .HasColumnType("datetime2")
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasIndex(image => image.StorageKey)
+                .IsUnique();
+
+            entity.HasIndex(image => new
+            {
+                image.ProductId,
+                image.ColorId,
+                image.SortOrder
+            });
+
+            entity.HasIndex(image => image.ProductId)
+                .IsUnique()
+                .HasFilter("[IsPrimary] = 1 AND [IsActive] = 1");
+
+            entity.HasOne(image => image.Product)
+                .WithMany(product => product.ProductImages)
+                .HasForeignKey(image => image.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(image => image.Color)
+                .WithMany(color => color.ProductImages)
+                .HasForeignKey(image => image.ColorId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ProductVariant>(entity =>

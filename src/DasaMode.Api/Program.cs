@@ -1,6 +1,8 @@
 using DasaMode.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using DasaMode.Application.Interfaces;
+using DasaMode.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,13 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<DasaModeDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+var imageStorageRoot = builder.Configuration["ImageStorage:RootPath"]
+    ?? throw new InvalidOperationException(
+        "Image storage path is not configured.");
+
+builder.Services.AddSingleton<IImageStorageService>(
+    new LocalImageStorageService(imageStorageRoot));
 
 builder.Services
     .AddIdentity<IdentityUser, IdentityRole>()
@@ -107,6 +116,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();

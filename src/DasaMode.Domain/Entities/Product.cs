@@ -33,4 +33,5 @@ public class Product
 
     public ICollection<ProductDepartment> ProductDepartments { get; set; } = new List<ProductDepartment>();
     public ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
+    public ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
 }

@@ -17,7 +17,7 @@ namespace DasaMode.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -385,6 +385,90 @@ namespace DasaMode.Infrastructure.Migrations
                     b.ToTable("ProductDepartments");
                 });
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AltText")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("ColorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("ImageType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ColorId");
+
+                    b.HasIndex("ProductId")
+                        .IsUnique()
+                        .HasFilter("[IsPrimary] = 1 AND [IsActive] = 1");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("ProductId", "ColorId", "SortOrder");
+
+                    b.ToTable("ProductImages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductImages_ActivePrimary", "[IsPrimary] = 0 OR [IsActive] = 1");
+
+                            t.HasCheckConstraint("CK_ProductImages_Dimensions", "[Width] > 0 AND [Height] > 0");
+
+                            t.HasCheckConstraint("CK_ProductImages_FileSize", "[FileSizeBytes] > 0");
+
+                            t.HasCheckConstraint("CK_ProductImages_ImageType", "[ImageType] BETWEEN 1 AND 6");
+
+                            t.HasCheckConstraint("CK_ProductImages_SortOrder", "[SortOrder] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.ProductType", b =>
                 {
                     b.Property<int>("Id")
@@ -448,12 +532,14 @@ namespace DasaMode.Infrastructure.Migrations
 
                     b.HasIndex("ColorId");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("SizeOptionId");
 
                     b.HasIndex("Sku")
                         .IsUnique();
+
+                    b.HasIndex("ProductId", "ColorId", "SizeOptionId")
+                        .IsUnique()
+                        .HasFilter("[ColorId] IS NOT NULL AND [SizeOptionId] IS NOT NULL");
 
                     b.ToTable("ProductVariants");
                 });
@@ -845,6 +931,24 @@ namespace DasaMode.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("DasaMode.Domain.Entities.ProductImage", b =>
+                {
+                    b.HasOne("DasaMode.Domain.Entities.Color", "Color")
+                        .WithMany("ProductImages")
+                        .HasForeignKey("ColorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DasaMode.Domain.Entities.Product", "Product")
+                        .WithMany("ProductImages")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Color");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("DasaMode.Domain.Entities.ProductVariant", b =>
                 {
                     b.HasOne("DasaMode.Domain.Entities.Color", "Color")
@@ -932,6 +1036,8 @@ namespace DasaMode.Infrastructure.Migrations
 
             modelBuilder.Entity("DasaMode.Domain.Entities.Color", b =>
                 {
+                    b.Navigation("ProductImages");
+
                     b.Navigation("ProductVariants");
                 });
 
@@ -943,6 +1049,8 @@ namespace DasaMode.Infrastructure.Migrations
             modelBuilder.Entity("DasaMode.Domain.Entities.Product", b =>
                 {
                     b.Navigation("ProductDepartments");
+
+                    b.Navigation("ProductImages");
 
                     b.Navigation("ProductVariants");
                 });
