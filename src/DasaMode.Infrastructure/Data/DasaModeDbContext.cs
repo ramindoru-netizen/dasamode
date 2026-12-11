@@ -182,6 +182,11 @@ public class DasaModeDbContext : IdentityDbContext
 
         modelBuilder.Entity<Product>(entity =>
         {
+            entity.Property(product => product.ImageLimit)
+                .HasDefaultValue(Product.DefaultImageLimit);
+            entity.ToTable("Products", table => table.HasCheckConstraint(
+                "CK_Products_ImageLimit", $"[ImageLimit] BETWEEN 1 AND {Product.MaxImageLimit}"));
+
             entity.Property(product => product.Name)
                 .IsRequired()
                 .HasMaxLength(200);

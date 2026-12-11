@@ -294,6 +294,11 @@ namespace DasaMode.Infrastructure.Migrations
                     b.Property<int?>("GarmentStyleId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ImageLimit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(4);
+
                     b.Property<int?>("MaterialId")
                         .HasColumnType("int");
 
@@ -367,7 +372,10 @@ namespace DasaMode.Infrastructure.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Products_ImageLimit", "[ImageLimit] BETWEEN 1 AND 24");
+                        });
                 });
 
             modelBuilder.Entity("DasaMode.Domain.Entities.ProductDepartment", b =>

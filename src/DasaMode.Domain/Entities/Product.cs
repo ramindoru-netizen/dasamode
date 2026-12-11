@@ -4,6 +4,9 @@ namespace DasaMode.Domain.Entities;
 
 public class Product
 {
+    public const int DefaultImageLimit = 4;
+    public const int MaxImageLimit = 24;
+
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? StyleCode { get; set; }
@@ -26,6 +29,8 @@ public class Product
     public string? Explain2 { get; set; }
     public string? Description1 { get; set; }
     public string? Description2 { get; set; }
+
+    public int ImageLimit { get; set; } = DefaultImageLimit;
 
     public ProductStatus Status { get; set; } = ProductStatus.Draft;
     public DateTime CreatedAtUtc { get; set; }

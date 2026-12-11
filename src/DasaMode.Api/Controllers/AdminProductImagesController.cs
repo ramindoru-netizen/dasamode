@@ -61,6 +61,42 @@ public sealed class AdminProductImagesController : ControllerBase
         return Ok(images.Select(ToDto).ToArray());
     }
 
+    [HttpGet("limit")]
+    public async Task<IActionResult> GetLimit(int productId, CancellationToken ct)
+    {
+        var limit = await GetImageLimitAsync(productId, ct);
+        return limit.HasValue
+            ? Ok(new { imageLimit = limit.Value })
+            : NotFound(new { message = "The product was not found." });
+    }
+
+    [HttpPut("limit")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateLimit(
+        int productId,
+        [FromBody] UpdateProductImageLimitRequest request,
+        [FromHeader(Name = WriteHeader)] string? writeHeader,
+        CancellationToken ct)
+    {
+        if (writeHeader != "1")
+            return WriteHeaderRequired();
+
+        return await InTransactionAsync(async () =>
+        {
+            var product = await _db.Products.SingleOrDefaultAsync(x => x.Id == productId, ct);
+            if (product is null)
+                return NotFound(new { message = "The product was not found." });
+
+            var imageCount = await _db.ProductImages.CountAsync(x => x.ProductId == productId, ct);
+            if (request.ImageLimit < imageCount)
+                return Conflict(new { message = $"This product already has {imageCount} photos. Remove photos before lowering its limit." });
+
+            product.ImageLimit = request.ImageLimit;
+            await _db.SaveChangesAsync(ct);
+            return NoContent();
+        }, ct);
+    }
+
     // Only colors that actually belong to the product's variants are offered.
     [HttpGet("colors")]
     public async Task<IActionResult> GetColors(int productId, CancellationToken ct)
@@ -120,8 +156,13 @@ public sealed class AdminProductImagesController : ControllerBase
         if (request.Files.Any(file => file.Length <= 0 || file.Length > MaxFileBytes))
             return BadRequest(new { message = "Each image must be nonempty and no larger than 10 MB." });
 
-        if (!await ProductExistsAsync(productId, ct))
+        var initialLimit = await GetImageLimitAsync(productId, ct);
+        if (!initialLimit.HasValue)
             return NotFound(new { message = "The product was not found." });
+
+        var initialCount = await _db.ProductImages.CountAsync(x => x.ProductId == productId, ct);
+        if (request.Files.Count > initialLimit.Value - initialCount)
+            return ImageLimitExceeded(initialLimit.Value, initialCount);
 
         if (!await ColorBelongsToProductAsync(productId, request.ColorId, ct))
             return BadRequest(new { message = "The selected color does not belong to this product." });
@@ -144,13 +185,18 @@ public sealed class AdminProductImagesController : ControllerBase
             await using var transaction = await _db.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
-            if (!await ProductExistsAsync(productId, ct))
+            var currentLimit = await GetImageLimitAsync(productId, ct);
+            if (!currentLimit.HasValue)
                 return NotFound(new { message = "The product was not found." });
 
             if (!await ColorBelongsToProductAsync(productId, request.ColorId, ct))
                 return BadRequest(new { message = "The selected color no longer belongs to this product." });
 
             var existing = await LoadGalleryAsync(productId, ct);
+            // Authoritative check inside the serializable transaction. Count every image,
+            // including inactive images and images assigned to a different color.
+            if (stored.Count > currentLimit.Value - existing.Count)
+                return ImageLimitExceeded(currentLimit.Value, existing.Count);
 
             // Repair a missing cover before adding new images.
             await EnsurePrimaryAsync(existing, ct);
@@ -383,6 +429,16 @@ public sealed class AdminProductImagesController : ControllerBase
         return result;
     }
 
+    private Task<int?> GetImageLimitAsync(int productId, CancellationToken ct)
+        => _db.Products.AsNoTracking().Where(x => x.Id == productId)
+            .Select(x => (int?)x.ImageLimit).SingleOrDefaultAsync(ct);
+
+    private IActionResult ImageLimitExceeded(int limit, int count)
+        => Conflict(new
+        {
+            message = $"This product has {count} of {limit} allowed photos. Remove photos or ask an Admin to increase the limit before uploading more."
+        });
+
     private Task<bool> ProductExistsAsync(int productId, CancellationToken ct)
         => _db.Products.AsNoTracking().AnyAsync(x => x.Id == productId, ct);
 
@@ -509,4 +565,10 @@ public sealed class UploadProductImagesRequest
 
     [Range(1, 6)]
     public byte ImageType { get; set; } = (byte)ProductImageType.Other;
+}
+
+public sealed class UpdateProductImageLimitRequest
+{
+    [Range(1, Product.MaxImageLimit)]
+    public int ImageLimit { get; set; }
 }
