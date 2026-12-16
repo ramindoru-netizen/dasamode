@@ -1,4 +1,7 @@
 import { inject } from '@angular/core';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import { ProductsService } from './admin/products/products.service';
+import { ProductImagesService } from './admin/product-images/product-images.service';
 import { Router, type CanActivateFn, type Routes } from '@angular/router';
 import { Login } from './admin/login/login';
 import { Panel } from './admin/panel/panel';
@@ -78,9 +81,22 @@ export const routes: Routes = [
   { path: 'admin/products', component: ProductSections, canActivate: [adminGuard] },
   { path: 'admin/products/manage', component: Products, canActivate: [adminGuard] },
   { path: 'admin/products/variants', component: ProductVariants, canActivate: [adminGuard] },
+  {
+    path: 'admin/products/images',
+    canActivate: [adminGuard],
+    providers: [provideHttpClient(withXhr()), ProductsService, ProductImagesService],
+    loadComponent: () => import('./admin/product-images/product-images').then(m => m.ProductImages),
+  },
   { path: 'admin/products/categories', component: Categories, canActivate: [adminGuard] },
   { path: 'admin/products/types', component: ProductTypes, canActivate: [adminGuard] },
   { path: 'admin/size-groups', component: SizeGroups, canActivate: [adminGuard] },
   { path: 'admin/size-options', component: SizeOptions, canActivate: [adminGuard] },
-  
+  {
+    path: '',
+    loadComponent: () => import('./storefront/storefront').then(m => m.Storefront),
+    children: [
+      { path: '', pathMatch: 'full', title: 'DasaMode', loadComponent: () => import('./storefront/storefront-home').then(m => m.StorefrontHome) },
+      { path: 'products', title: 'Shop | DasaMode', loadComponent: () => import('./storefront/storefront-products').then(m => m.StorefrontProducts) },
+    ],
+  },
 ];

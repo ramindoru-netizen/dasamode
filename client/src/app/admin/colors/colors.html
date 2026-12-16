@@ -14,6 +14,7 @@
 }
 
 @if (formOpen()) {
+@let hexInvalid = form.controls.hexCode.touched && form.controls.hexCode.invalid;
 <form class="sleeve-form" [formGroup]="form" (ngSubmit)="saveColor()">
   <h2>{{ editing() ? 'Edit color' : 'Add color' }}</h2>
 
@@ -23,12 +24,21 @@
 
     <label for="color-hex-code">Hex code (required)</label>
     <div class="hex-field">
-      <input id="color-hex-code" type="text" formControlName="hexCode" placeholder="#RRGGBB" readonly>
+      <input id="color-hex-code" type="text" formControlName="hexCode" placeholder="#RRGGBB"
+             autocomplete="off" spellcheck="false" required (blur)="normalizeHexInput()"
+             aria-describedby="color-hex-help" [attr.aria-invalid]="hexInvalid ? 'true' : null">
       <button type="button" class="palette-trigger" aria-haspopup="dialog" (click)="openPalette(paletteDialog)">
-        <span class="color-preview" aria-hidden="true" [style.background-color]="form.controls.hexCode.value"></span>
+        <span class="color-preview" aria-hidden="true" [style.background-color]="hexPreview"></span>
         Choose color
       </button>
     </div>
+    <p id="color-hex-help" class="hex-help" [class.hex-error]="hexInvalid">
+      @if (hexInvalid) {
+        Enter six hexadecimal digits (0–9, A–F), such as #9AA785.
+      } @else {
+        Type or paste a hex code such as #9AA785, or choose a color.
+      }
+    </p>
 
     @if (editing()) {
     <label class="status-field">

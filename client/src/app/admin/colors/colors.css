@@ -165,6 +165,15 @@ button {
   flex-wrap: wrap;
 }
 
+.hex-help {
+  margin: 0;
+  color: #514643;
+  font-size: 0.875rem;
+}
+
+.hex-help.hex-error { color: #812f27; }
+.hex-field input[aria-invalid='true'] { border-color: #a13b32; }
+
 .color-preview {
   width: 22px;
   height: 22px;

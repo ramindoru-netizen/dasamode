@@ -5,6 +5,11 @@ import { RouterLink } from '@angular/router';
 import { finalize, map } from 'rxjs';
 import { ColorsService, type Color } from './colors.service';
 
+function normalizeHex(value: string): string | null {
+  const digits = value.trim().replace(/^#/, '');
+  return /^[0-9a-f]{6}$/i.test(digits) ? `#${digits.toUpperCase()}` : null;
+}
+
 @Component({
   selector: 'app-colors',
   standalone: true,
@@ -47,10 +52,19 @@ export class Colors implements OnInit {
     }),
     hexCode: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^#[0-9a-f]{6}$/i)],
+      validators: [Validators.required, control => normalizeHex(control.value) ? null : { hexFormat: true }],
     }),
     isActive: new FormControl(true, { nonNullable: true }),
   });
+
+  get hexPreview(): string | null {
+    return normalizeHex(this.form.controls.hexCode.value);
+  }
+
+  normalizeHexInput(): void {
+    const hex = this.hexPreview;
+    if (hex) this.form.controls.hexCode.setValue(hex);
+  }
 
   ngOnInit(): void {
     this.loadColors();
@@ -85,8 +99,7 @@ export class Colors implements OnInit {
   }
 
   openPalette(dialog: HTMLDialogElement): void {
-    const hex = this.form.controls.hexCode.value.trim();
-    this.draftHex.set(/^#[0-9a-f]{6}$/i.test(hex) ? hex.toUpperCase() : '#000000');
+    this.draftHex.set(this.hexPreview ?? '#000000');
     dialog.showModal();
   }
 
@@ -99,6 +112,7 @@ export class Colors implements OnInit {
     const control = this.form.controls.hexCode;
     control.setValue(hex);
     control.markAsDirty();
+    this.actionError.set('');
     dialog.close();
   }
 
@@ -107,19 +121,19 @@ export class Colors implements OnInit {
       return;
     }
 
-    const { name, hexCode, isActive } = this.form.getRawValue();
+    this.actionError.set('');
+    const { name, isActive } = this.form.getRawValue();
+    const hexCode = this.hexPreview;
+    if (!hexCode) this.form.controls.hexCode.markAsTouched();
+
     const trimmedName = name.trim();
     if (this.form.controls.name.invalid || !trimmedName) {
       this.actionError.set('Enter a color name of 1 to 100 characters.');
       return;
     }
 
-    if (this.form.controls.hexCode.invalid) {
-      this.actionError.set('Choose a color from the palette before saving.');
-      return;
-    }
+    if (!hexCode) return;
 
-    this.actionError.set('');
     this.saving.set(true);
 
     const color = this.editing();

@@ -1,0 +1,176 @@
+<main class="images-page">
+  @if (!uploadBusy() && !actionBusy()) { <a class="back-link" routerLink="/admin/products/manage" [state]="listNavigationState">Back to Products</a> } @else { <span class="back-link">Photo action in progress…</span> }
+
+  <header class="page-heading">
+    <p class="eyebrow">Product management</p>
+    <h1>Product Images</h1>
+    <p>Add, edit and manage product photos, colors and cover images.</p>
+  </header>
+
+  @if (productsLoading()) {
+    <p class="message" role="status">Loading products…</p>
+  } @else if (productsError()) {
+    <div class="message error" role="alert">
+      <p>{{ productsError() }}</p>
+      <button type="button" (click)="loadProducts()">Try again</button>
+    </div>
+  } @else if (!products().length) {
+    <div class="message">No products found. <a routerLink="/admin/products/manage" [state]="listNavigationState">Go to Product Details</a>.</div>
+  } @else {
+    <section class="selection-panel" aria-label="Gallery selection">
+      <label>
+        Find a product
+        <input type="search" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)"
+          placeholder="Product name or style code" [disabled]="browsingLocked()">
+      </label>
+      <label class="product-field">
+        Product
+        <select [disabled]="uploadOpen() || limitSaving() || actionBusy()" [ngModel]="selectedProductId()" (ngModelChange)="selectProduct($event)">
+          <option [ngValue]="null">Choose a product</option>
+          @for (product of productChoices(); track product.id) {
+            <option [ngValue]="product.id">{{ product.name }}{{ product.styleCode ? ' — ' + product.styleCode : '' }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="refresh-button" [disabled]="!selectedProductId() || galleryLoading() || uploadBusy() || limitSaving() || actionBusy()" (click)="loadGallery()">Refresh gallery</button>
+      @if (!productChoices().length) { <p class="product-search-note" role="status">No matching products.</p> }
+    </section>
+
+    @if (selectedProduct(); as product) {
+      <section aria-label="Product gallery" [attr.aria-busy]="galleryLoading()">
+        <div class="gallery-heading">
+          <div>
+            <h2>{{ product.name }}</h2>
+            @if (product.styleCode) { <p class="style-code">{{ product.styleCode }}</p> }
+          </div>
+          @if (!galleryLoading() && !galleryError()) {
+            <div class="gallery-controls">
+              <span class="gallery-count">{{ images().length }} / {{ imageLimit() }} photos · {{ activeCount() }} active</span>
+              @if (!uploadOpen()) { <button type="button" class="refresh-button" [disabled]="!canUpload()" (click)="openUpload()">+ Upload photos</button> }
+            </div>
+          }
+        </div>
+
+        @if (!galleryLoading() && !galleryError() && imageLimit() !== null) {
+          <div class="selection-panel" aria-label="Image capacity">
+            <label>Maximum photos per product
+              <select [ngModel]="draftImageLimit()" (ngModelChange)="draftImageLimit.set($event); limitNotice.set(''); limitError.set('')" [disabled]="uploadOpen() || limitSaving() || actionBusy()">
+                @for (limit of limitOptions; track limit) { <option [ngValue]="limit" [disabled]="limit < images().length && limit !== imageLimit()">{{ limit }}</option> }
+              </select>
+            </label>
+            <div>
+              @if (remainingSlots() > 0) { <span>{{ remainingSlots() }} upload {{ remainingSlots() === 1 ? 'slot' : 'slots' }} left.</span> }
+              @else if (images().length > (imageLimit() ?? 0)) { <span>Existing photos exceed the limit. No photos were deleted. Raise the limit or remove photos.</span> }
+              @else { <span>Gallery is full. Increase the limit or remove photos.</span> }
+            </div>
+            <button type="button" [disabled]="!canSaveLimit()" (click)="saveLimit()">{{ limitSaving() ? 'Saving…' : 'Save limit' }}</button>
+          </div>
+          @if (limitError()) { <p class="message error" role="alert">{{ limitError() }}</p> }
+          @if (limitNotice()) { <p class="message" role="status">{{ limitNotice() }}</p> }
+        }
+      @if (uploadOpen()) {
+        <app-product-image-upload [productId]="product.id" [colors]="colors()" [remainingSlots]="remainingSlots()"
+          [preferredColorId]="preferredUploadColorId()" [disabled]="galleryLoading() || !!galleryError()"
+          (closed)="uploadOpen.set(false)" (busyChange)="uploadBusy.set($event)"
+          (refreshRequested)="resetPhotoFilters(); loadGallery()" />
+      }
+
+        @if (actionNotice()) { <p class="message" role="status">{{ actionNotice() }}</p> }
+        @if (galleryLoading()) {
+          <p class="message" role="status">Loading gallery…</p>
+        } @else if (galleryError()) {
+          <div class="message error" role="alert">
+            <p>{{ galleryError() }}</p>
+            <button type="button" (click)="loadGallery()">Try again</button>
+          </div>
+        } @else if (!images().length) {
+          <div class="empty-gallery">
+            <h3>No images yet</h3>
+            <p>This product does not have any photos.</p>
+          </div>
+        } @else {
+          <fieldset class="gallery-filters" [disabled]="browsingLocked()" aria-label="Search, filter and sort photos">
+            <label>Search photos
+              <input type="search" [ngModel]="photoSearch()" (ngModelChange)="photoSearch.set($event)" placeholder="Alt text, type, or color">
+            </label>
+            <label>Color filter
+              <select [ngModel]="colorFilter()" (ngModelChange)="colorFilter.set($event)">
+                <option value="all">All colors</option>
+                <option value="shared">Shared images only</option>
+                @for (color of colors(); track color.id) { <option [value]="color.id">{{ color.name }} + shared</option> }
+              </select>
+            </label>
+            <label>Image type
+              <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+                <option [ngValue]="null">All types</option>
+                @for (type of imageTypes; track type.value) { <option [ngValue]="type.value">{{ type.label }}</option> }
+              </select>
+            </label>
+            <label>Status
+              <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="cover">Cover only</option>
+              </select>
+            </label>
+            <label>Sort by
+              <select [ngModel]="photoSort()" (ngModelChange)="photoSort.set($event)">
+                <option value="gallery">Gallery order</option>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="type">Image type</option>
+                <option value="color">Color</option>
+              </select>
+            </label>
+          </fieldset>
+          @if (!photoPage().items.length) {
+            <div class="empty-gallery">
+              <h3>No matching images</h3>
+              <button type="button" [disabled]="browsingLocked()" (click)="resetPhotoFilters()">Show all images</button>
+            </div>
+          }
+          <div class="gallery-grid">
+            @for (image of photoPage().items; track image.id) {
+              <article class="image-card" [class.cover-card]="image.isPrimary">
+                <div class="image-frame">
+                  <a [href]="image.imageUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open full image: ' + imageAlt(image)">
+                    @if (!failedImageIds().has(image.id)) {
+                      <img [src]="image.thumbnailUrl" [alt]="imageAlt(image)" loading="lazy" (error)="imageFailed(image.id)" />
+                    } @else {
+                      <span class="image-unavailable">Preview unavailable<br>Open full image</span>
+                    }
+                  </a>
+                  @if (image.isPrimary) { <span class="cover-badge">Cover</span> }
+                  <span class="order-badge">{{ image.sortOrder + 1 }}</span>
+                </div>
+                <div class="card-body">
+                  <div class="card-heading">
+                    <h3>{{ imageTypeLabel(image) }}</h3>
+                    <span class="status-badge" [class.inactive]="!image.isActive">{{ image.isActive ? 'Active' : 'Inactive' }}</span>
+                  </div>
+                  <p class="color-label">
+                    @if (image.colorId !== null && image.colorHexCode) {
+                      <span class="swatch" [style.background-color]="image.colorHexCode" aria-hidden="true"></span>
+                    }
+                    {{ image.colorId === null ? 'Shared · all colors' : image.colorName || 'Assigned color' }}
+                  </p>
+                  <p class="alt-text">{{ image.altText || 'No alt text yet' }}</p>
+                  <div class="image-meta">{{ image.width }} × {{ image.height }} px</div>
+                  <a class="full-link" [href]="image.imageUrl" target="_blank" rel="noopener noreferrer">View full image ↗</a>
+                  <app-product-image-actions [productId]="product.id" [image]="image" [colors]="colors()"
+                    [disabled]="uploadOpen() || limitSaving() || actionBusy()"
+                    (busyChange)="actionBusy.set($event)" (changed)="onImageChanged($event)" />
+                </div>
+              </article>
+            }
+          </div>
+          <app-catalog-pagination [result]="photoPage()" [pageSizes]="photoPageSizes" sizeLabel="Photos per page"
+            [disabled]="browsingLocked()" (pageChange)="requestedPhotoPage.set($event)" (pageSizeChange)="photoPageSize.set($event)" />
+        }
+      </section>
+    } @else {
+      <div class="message"><p>Choose a product to view its image gallery and enable uploads.</p><button type="button" class="refresh-button" disabled>+ Upload photos</button></div>
+    }
+  }
+</main>

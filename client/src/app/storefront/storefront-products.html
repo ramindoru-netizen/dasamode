@@ -1,0 +1,42 @@
+<section class="products" aria-labelledby="storefront-products-heading">
+  <header>
+    <h1 id="storefront-products-heading">{{ category() || 'Shop All' }}</h1>
+    <p>Sample collection · Prices in CAD</p>
+  </header>
+
+  <nav aria-label="Product categories">
+    <a routerLink="/products" [queryParams]="{ q: search() || null }" [attr.aria-current]="!category() ? 'page' : null">All</a>
+    @for (item of categories; track item) {
+      <a routerLink="/products" [queryParams]="{ category: item, q: search() || null }"
+        [attr.aria-current]="category() === item ? 'page' : null">{{ item }}</a>
+    }
+  </nav>
+
+  @if (search()) {
+    <p class="query">Search results for “{{ search() }}” ·
+      <a routerLink="/products" [queryParams]="{ category: category() }">Clear search</a>
+    </p>
+  }
+  <p class="announcement" role="status">{{ lastAdded() }}</p>
+
+  <div class="products-grid">
+    @for (item of results(); track item.styleCode; let index = $index) {
+      <article>
+        <img [src]="image(item)" [alt]="item.name" width="400" height="500" [attr.loading]="index < 4 ? null : 'lazy'">
+        <h2>{{ item.name }}</h2>
+        <p>{{ item.price | currency:'CAD':'symbol-narrow':'1.2-2' }}</p>
+        <form (submit)="add($event, item, size)">
+          <select #size required [attr.aria-label]="'Size for ' + item.name">
+            <option value="" selected>Size</option>
+            @for (option of item.sizes; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+          <button type="submit" [attr.aria-label]="'Add ' + item.name + ' to basket'">Add to basket</button>
+        </form>
+      </article>
+    } @empty {
+      <p class="empty">No products found.</p>
+    }
+  </div>
+</section>

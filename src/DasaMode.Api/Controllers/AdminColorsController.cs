@@ -14,6 +14,7 @@ namespace DasaMode.Api.Controllers;
 [Authorize(Roles = "Admin")]
 public class AdminColorsController : ControllerBase
 {
+    private const string InvalidHexCodeMessage = "Enter a six-digit hex code such as #9AA785.";
     private readonly DasaModeDbContext _dbContext;
 
     public AdminColorsController(DasaModeDbContext dbContext)
@@ -43,10 +44,16 @@ public class AdminColorsController : ControllerBase
         CreateColorRequest request,
         CancellationToken cancellationToken)
     {
+        var hexCode = NormalizeHexCode(request.HexCode);
+        if (hexCode is null)
+        {
+            return BadRequest(new { message = InvalidHexCodeMessage });
+        }
+
         var color = new Color
         {
             Name = request.Name.Trim(),
-            HexCode = request.HexCode?.Trim(),
+            HexCode = hexCode,
             IsActive = true
         };
 
@@ -88,8 +95,14 @@ public class AdminColorsController : ControllerBase
             return NotFound();
         }
 
+        var hexCode = NormalizeHexCode(request.HexCode);
+        if (hexCode is null)
+        {
+            return BadRequest(new { message = InvalidHexCodeMessage });
+        }
+
         color.Name = request.Name.Trim();
-        color.HexCode = request.HexCode?.Trim();
+        color.HexCode = hexCode;
         color.IsActive = request.IsActive!.Value;
 
         try
@@ -130,6 +143,17 @@ public class AdminColorsController : ControllerBase
         }
     }
 
+    private static string? NormalizeHexCode(string? value)
+    {
+        var digits = value?.Trim();
+        if (string.IsNullOrEmpty(digits)) return null;
+
+        if (digits[0] == '#') digits = digits[1..];
+        return digits.Length == 6 && digits.All(char.IsAsciiHexDigit)
+            ? $"#{digits.ToUpperInvariant()}"
+            : null;
+    }
+
     public sealed record ColorResponse(
         int Id,
         string Name,
@@ -138,10 +162,10 @@ public class AdminColorsController : ControllerBase
 
     public sealed record CreateColorRequest(
         [Required, StringLength(100)] string Name,
-        [StringLength(7)] string? HexCode);
+        string? HexCode);
 
     public sealed record UpdateColorRequest(
         [Required, StringLength(100)] string Name,
-        [StringLength(7)] string? HexCode,
+        string? HexCode,
         [Required] bool? IsActive);
 }

@@ -1,0 +1,32 @@
+<section class="hero" aria-labelledby="home-heading">
+  <picture>
+    <source media="(max-width: 44rem)" srcset="storefront/editorial-hero-mobile.webp">
+    <source media="(max-width: 67rem)" srcset="storefront/editorial-hero-medium.webp">
+    <img src="storefront/editorial-hero.webp" alt="" width="1800" height="750" fetchpriority="high">
+  </picture>
+  <div class="hero-content">
+    <h1 id="home-heading">Everyday,<br>Well Dressed</h1>
+    <a class="hero-link" routerLink="/products">Shop All</a>
+  </div>
+</section>
+
+<nav class="category-grid" aria-label="Shop by category">
+  @for (item of categoryTiles; track item.category) {
+    <a routerLink="/products" [queryParams]="{ category: item.category }">
+      <img [src]="image(item)" alt="" width="400" height="500" loading="lazy">
+      <span>{{ item.category }}</span>
+    </a>
+  }
+</nav>
+
+<section class="new-arrivals" aria-labelledby="new-arrivals-heading">
+  <h2 id="new-arrivals-heading">New Arrivals</h2>
+  <div class="arrival-grid">
+    @for (item of newArrivals; track item.styleCode) {
+      <a routerLink="/products" [queryParams]="{ q: item.styleCode }">
+        <img [src]="image(item)" alt="" width="400" height="500" loading="lazy">
+        <span>{{ item.name }}</span>
+      </a>
+    }
+  </div>
+</section>

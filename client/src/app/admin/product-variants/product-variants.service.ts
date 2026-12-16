@@ -3,7 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
 export interface Lookup { id: number; name: string; }
-export interface SizeOptionLookup { id: number; name: string; sizeGroupName: string; }
+export interface VariantProductLookup extends Lookup { styleCode?: string | null; sizeGroupId: number | null; }
+export interface SizeOptionLookup { id: number; name: string; sizeGroupId: number; sizeGroupName: string; }
 export interface ProductVariant {
   id: number;
   productId: number;
@@ -33,7 +34,7 @@ export class ProductVariantsService {
   private readonly apiUrl = `${environment.apiBaseUrl}/admin/product-variants`;
 
   list() { return this.http.get<ProductVariant[]>(this.apiUrl); }
-  lookups() { return this.http.get<{ products: Lookup[]; colors: Lookup[]; sizeOptions: SizeOptionLookup[] }>(`${this.apiUrl}/lookups`); }
+  lookups() { return this.http.get<{ products: VariantProductLookup[]; colors: Lookup[]; sizeOptions: SizeOptionLookup[] }>(`${this.apiUrl}/lookups`); }
   create(request: ProductVariantRequest) { return this.http.post<ProductVariant>(this.apiUrl, request); }
   update(id: number, request: ProductVariantRequest) { return this.http.put<void>(`${this.apiUrl}/${id}`, request); }
   delete(id: number) { return this.http.delete<void>(`${this.apiUrl}/${id}`); }

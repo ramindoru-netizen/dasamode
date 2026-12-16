@@ -1,0 +1,69 @@
+<div class="photo-actions">
+  <button type="button" class="edit-button" [disabled]="disabled() || saving() || needsRefresh()" [attr.aria-label]="'Edit ' + description()" (click)="openEdit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3ZM13 6l5 5"/></svg> Edit
+  </button>
+  <button type="button" class="delete-button" [disabled]="disabled() || saving() || needsRefresh()" [attr.aria-label]="'Delete ' + description()" (click)="openDelete()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg> Delete
+  </button>
+  @if (image().isActive && !image().isPrimary) {
+    <button type="button" class="cover-button" [disabled]="disabled() || saving() || needsRefresh()" (click)="setCover()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg> {{ saving() && mode() === 'cover' ? 'Saving…' : 'Set cover' }}
+    </button>
+  }
+</div>
+@if (mode() === null && error()) { <p class="action-error" role="alert">{{ error() }}</p> }
+
+<dialog #editDialog [attr.aria-labelledby]="'edit-image-title-' + image().id" (cancel)="onCancel($event, 'edit')" (close)="onClose('edit')">
+  <form (ngSubmit)="saveEdit()" novalidate>
+    <header class="dialog-heading">
+      <p class="eyebrow">Product images</p>
+      <h2 [id]="'edit-image-title-' + image().id">Edit photo</h2>
+      <p>Update the details for this image.</p>
+    </header>
+    <div class="edit-content">
+      <div class="dialog-preview">@if (mode() === 'edit') { <img [src]="image().thumbnailUrl" [alt]="description()" /> }</div>
+      <fieldset [disabled]="saving()">
+        <label>Image type
+          <select name="imageType" [ngModel]="draft().imageType" (ngModelChange)="updateDraft({ imageType: $event })">
+            @for (type of imageTypes; track type.value) { <option [ngValue]="type.value">{{ type.label }}</option> }
+          </select>
+        </label>
+        <label>Color
+          <select name="colorId" [ngModel]="draft().colorId" (ngModelChange)="updateDraft({ colorId: $event })">
+            <option [ngValue]="null">Shared · all colors</option>
+            @if (!validColor()) { <option [ngValue]="draft().colorId" disabled>Previously assigned color (unavailable)</option> }
+            @for (color of colors(); track color.id) { <option [ngValue]="color.id">{{ color.name }}</option> }
+          </select>
+        </label>
+        @if (!validColor()) { <p class="action-error">Choose an available color or Shared.</p> }
+        <label>Alt text
+          <textarea name="altText" maxlength="250" rows="3" [ngModel]="draft().altText" (ngModelChange)="updateDraft({ altText: $event })" placeholder="Describe the photo"></textarea>
+        </label>
+        <label class="check-field"><input type="checkbox" name="isActive" [ngModel]="draft().isActive" (ngModelChange)="updateDraft({ isActive: $event })" /> Active</label>
+        @if (image().isPrimary && !draft().isActive) { <p class="note">Deactivating the cover will allow the server to select another active photo, if available.</p> }
+      </fieldset>
+    </div>
+    @if (mode() === 'edit' && error()) { <p class="action-error" role="alert">{{ error() }}</p> }
+    <div class="dialog-actions">
+      <button type="button" [disabled]="saving()" (click)="cancelDialog('edit')">Cancel</button>
+      <button type="submit" class="primary-button" [disabled]="!canSave()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #deleteDialog [attr.aria-labelledby]="'delete-image-title-' + image().id" (cancel)="onCancel($event, 'delete')" (close)="onClose('delete')">
+  <header class="dialog-heading"><p class="eyebrow">Product images</p><h2 [id]="'delete-image-title-' + image().id">Delete photo?</h2></header>
+  <div class="delete-content">
+    <div class="dialog-preview">@if (mode() === 'delete') { <img [src]="image().thumbnailUrl" [alt]="description()" /> }</div>
+    <div>
+      <p><strong>{{ description() }}</strong></p>
+      <p>This photo will be permanently removed from the product's gallery.</p>
+      @if (image().isPrimary) { <p class="note">This is the cover. Another active photo will be selected if available.</p> }
+    </div>
+  </div>
+  @if (mode() === 'delete' && error()) { <p class="action-error" role="alert">{{ error() }}</p> }
+  <div class="dialog-actions">
+    <button type="button" autofocus [disabled]="saving()" (click)="cancelDialog('delete')">Cancel</button>
+    <button type="button" class="danger-button" [disabled]="saving() || needsRefresh()" (click)="confirmDelete()">{{ saving() ? 'Deleting…' : 'Delete photo' }}</button>
+  </div>
+</dialog>

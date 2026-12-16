@@ -1,0 +1,94 @@
+<a class="skip-link" href="#storefront-content">Skip to content</a>
+<header class="site-header">
+  <a class="wordmark" routerLink="/" aria-label="DasaMode home">DasaMode</a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+    <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Shop</a>
+    <button type="button" (click)="openPanel(panelDialog, 'about')">About</button>
+    <button type="button" (click)="openPanel(panelDialog, 'contact')">Contact</button>
+  </nav>
+  <div class="site-actions">
+    <button type="button" (click)="openPanel(panelDialog, 'search')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.25 4.25"/></svg>
+      <span>Search</span>
+    </button>
+    <button type="button" (click)="openPanel(panelDialog, 'account')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.25"/><path d="M5 20v-1.25a7 7 0 0 1 14 0V20"/></svg>
+      <span>Sign in</span>
+    </button>
+    <button type="button" class="basket-action" (click)="openPanel(panelDialog, 'basket')"
+      [attr.aria-label]="'Shopping basket, ' + basket.quantity() + (basket.quantity() === 1 ? ' item' : ' items')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1.25 12H3.75L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+      <span>Basket</span>
+      @if (basket.quantity() > 0) {
+        <span class="basket-count" aria-hidden="true">{{ basket.quantity() }}</span>
+      }
+    </button>
+  </div>
+</header>
+
+<main id="storefront-content" tabindex="-1">
+  <router-outlet></router-outlet>
+</main>
+
+<footer class="site-footer">
+  <a class="wordmark" routerLink="/" aria-label="DasaMode home">DasaMode</a>
+  <nav aria-label="Footer navigation">
+    <a routerLink="/products">Shop</a>
+    <button type="button" (click)="openPanel(panelDialog, 'about')">About</button>
+    <button type="button" (click)="openPanel(panelDialog, 'contact')">Contact</button>
+  </nav>
+</footer>
+
+<dialog class="panel" #panelDialog aria-labelledby="storefront-panel-title">
+  <div class="panel-heading">
+    <h2 id="storefront-panel-title">{{ titles[panel()] }}</h2>
+    <button class="close-panel" type="button" aria-label="Close dialog" (click)="panelDialog.close()">×</button>
+  </div>
+
+  @switch (panel()) {
+    @case ('search') {
+      <form class="search-form" role="search" (submit)="search($event, panelDialog, searchInput)">
+        <label for="storefront-search">Product name or category</label>
+        <div>
+          <input id="storefront-search" #searchInput type="search" name="q" maxlength="120"
+            placeholder="Try blouse or dresses" [value]="currentSearch()" autofocus>
+          <button class="solid-button" type="submit">Search</button>
+        </div>
+      </form>
+    }
+    @case ('account') {
+      <p>Customer sign-in will be available when the store opens.</p>
+      <a class="solid-button" routerLink="/products" (click)="panelDialog.close()">Browse products</a>
+    }
+    @case ('basket') {
+      @if (basket.quantity() === 0) {
+        <p>Your shopping basket is empty.</p>
+        <a class="solid-button" routerLink="/products" (click)="panelDialog.close()">Browse products</a>
+      } @else {
+        <ul class="basket-items">
+          @for (item of basket.items(); track item.id) {
+            <li>
+              <img [src]="image(item.product)" alt="" width="64" height="80">
+              <div>
+                <strong>{{ item.product.name }}</strong>
+                <p>Size {{ item.size }} · Quantity {{ item.quantity }}</p>
+                <button class="text-button" type="button" (click)="basket.remove(item.id)"
+                  [attr.aria-label]="'Remove ' + item.product.name + ', size ' + item.size">Remove</button>
+              </div>
+              <span>{{ item.product.price * item.quantity | currency:'CAD':'symbol-narrow':'1.2-2' }}</span>
+            </li>
+          }
+        </ul>
+        <p class="basket-subtotal"><strong>Subtotal</strong><strong>{{ basket.subtotal() | currency:'CAD':'symbol-narrow':'1.2-2' }} CAD</strong></p>
+        <p>Checkout will be available when the store opens.</p>
+      }
+    }
+    @case ('about') {
+      <p>DasaMode brings together everyday womenswear, from easy layers to tailored pieces.</p>
+    }
+    @case ('contact') {
+      <p>Customer support details will be available when the store opens.</p>
+    }
+  }
+</dialog>

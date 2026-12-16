@@ -1,0 +1,68 @@
+<section class="upload-panel" aria-label="Upload product images" [attr.aria-busy]="uploading()">
+  <div class="upload-heading">
+    <div>
+      <p class="eyebrow">Add to gallery</p>
+      <h2>Upload photos</h2>
+      @if (maxFiles() > 0) { <p>Choose up to {{ maxFiles() }} images and set the details for each photo.</p> }
+      @else { <p>No upload slots remain. Close this panel to change the limit.</p> }
+    </div>
+    <button type="button" [disabled]="uploading()" (click)="close()">{{ pending().length ? 'Discard selection & close' : 'Close' }}</button>
+  </div>
+
+  <div class="drop-zone" [class.dragging]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)">
+    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" /></svg>
+    <strong>Drop images here or choose files</strong>
+    <span>JPG, PNG or WebP · up to 10 MB each</span>
+    <input type="file" aria-label="Choose product images" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple [disabled]="uploading() || disabled() || pending().length >= maxFiles()" (change)="fileSelected($event)" />
+    <small>{{ pending().length }} of {{ maxFiles() }} selected</small>
+  </div>
+  @if (!disabled() && pending().length > maxFiles()) { <p class="alert error" role="alert">The gallery has fewer available slots now. Remove extra selected photos or close this panel and increase the product's limit.</p> }
+  @if (selectionError()) { <p class="alert error" role="alert">{{ selectionError() }}</p> }
+  @if (uploadNotice()) { <p class="alert success" role="status">{{ uploadNotice() }}</p> }
+  @if (uploadError()) { <p class="alert error" role="alert">{{ uploadError() }}</p> }
+
+  @if (pending().length) {
+    <div class="pending-grid">
+      @for (item of pending(); track item.id) {
+        <article class="pending-card">
+          <div class="preview"><img [src]="item.previewUrl" [alt]="'Preview of ' + item.file.name" /></div>
+          <div class="pending-details">
+            <div class="file-heading">
+              <strong [title]="item.file.name">{{ item.file.name }}</strong>
+              <button class="remove-button" type="button" [disabled]="uploading()" [attr.aria-label]="'Remove ' + item.file.name + ' from upload queue'" (click)="removeItem(item.id)">Remove</button>
+            </div>
+            @if (item.uncertain) { <p class="alert error">Check gallery — upload not confirmed. Remove from queue before continuing.</p> }
+            <label>Image type
+              <select [ngModel]="item.imageType" (ngModelChange)="updateItem(item.id, { imageType: $event })" [disabled]="uploading() || item.uncertain">
+                @for (type of imageTypes; track type.value) { <option [ngValue]="type.value">{{ type.label }}</option> }
+              </select>
+            </label>
+            <label>Color
+              <select [ngModel]="item.colorId" (ngModelChange)="updateItem(item.id, { colorId: $event })" [disabled]="uploading() || item.uncertain || disabled()">
+                <option [ngValue]="null">Shared · all colors</option>
+                @for (color of colors(); track color.id) { <option [ngValue]="color.id">{{ color.name }}</option> }
+              </select>
+            </label>
+            <label>Alt text <span class="hint">(optional)</span>
+              <textarea rows="2" maxlength="250" [ngModel]="item.altText" (ngModelChange)="updateItem(item.id, { altText: $event })" [disabled]="uploading() || item.uncertain" placeholder="Describe this photo"></textarea>
+            </label>
+          </div>
+        </article>
+      }
+    </div>
+  }
+  @if (uploading()) {
+    <div class="upload-progress" role="status" aria-live="polite">
+      <strong>Uploading {{ completed() + 1 > batchTotal() ? batchTotal() : completed() + 1 }} of {{ batchTotal() }}: {{ currentFile() }}</strong>
+      @if (currentPercent() !== null && currentPercent() !== 100) {
+        <progress max="100" [value]="currentPercent()" aria-label="Current file upload progress"></progress><span>{{ currentPercent() }}%</span>
+      } @else {
+        <progress aria-label="Upload processing"></progress><span>{{ currentPercent() === 100 ? 'Processing image on server…' : 'Uploading…' }}</span>
+      }
+      <small>Please keep this page open until the upload finishes.</small>
+    </div>
+  }
+  <div class="upload-actions">
+    <button class="primary-button" type="button" [disabled]="!canUpload()" (click)="upload()">{{ uploading() ? 'Uploading…' : 'Upload ' + pending().length + (pending().length === 1 ? ' photo' : ' photos') }}</button>
+  </div>
+</section>

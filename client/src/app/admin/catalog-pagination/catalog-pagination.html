@@ -1,0 +1,13 @@
+@let current = result();
+<p role="status">Showing {{ current.first }}–{{ current.last }} of {{ current.total }}</p>
+<label>
+  {{ sizeLabel() }}
+  <select #sizePicker (change)="pageSizeChange.emit(pageSizes()[sizePicker.selectedIndex])" [disabled]="disabled()">
+    @for (size of pageSizes(); track size) { <option [value]="size" [selected]="current.pageSize === size">{{ size }}</option> }
+  </select>
+</label>
+<nav aria-label="Pagination">
+  <button type="button" (click)="pageChange.emit(current.page - 1)" [disabled]="disabled() || current.page <= 1">Previous</button>
+  <span>Page {{ current.page }} of {{ current.pageCount }}</span>
+  <button type="button" (click)="pageChange.emit(current.page + 1)" [disabled]="disabled() || current.page >= current.pageCount">Next</button>
+</nav>
