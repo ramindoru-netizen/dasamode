@@ -1,0 +1,72 @@
+<section class="detail">
+  <a class="back" routerLink="/products" [queryParams]="{ q: query().get('q'), category: query().get('category'), page: query().get('page') }">← Back to products</a>
+  @if (product.hasValue()) {
+    @let item = product.value();
+    @let selectedVariant = selected();
+    @let photo = mainImage();
+    <div class="layout">
+      <div class="gallery">
+        @if (photo) {
+          <img class="main-image" [src]="photo.url" [alt]="photo.altText || item.name" (error)="markImageFailed(photo.url)">
+        } @else {
+          <div class="placeholder">Image unavailable</div>
+        }
+        @if (item.images.length > 1) {
+          <div class="thumbnails" aria-label="Product photos">
+            @for (image of item.images; track image.url; let i = $index) {
+              @if (!failedImages().has(image.url)) {
+                <button type="button" [class.selected]="photo?.url === image.url"
+                  [attr.aria-pressed]="photo?.url === image.url" [attr.aria-label]="'Show photo ' + (i + 1)"
+                  (click)="imageUrl.set(image.url)">
+                  <img [src]="image.url" [alt]="image.altText || item.name" (error)="markImageFailed(image.url)">
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+      <div class="information">
+        <p class="category">{{ item.category.name }}</p>
+        <h1>{{ item.name }}</h1>
+        @if (selectedVariant || prices().length) {
+          <p class="price">{{ !selectedVariant && pricesVary() ? 'From ' : '' }}{{ (selectedVariant?.price ?? minPrice()) | currency:'CAD':'symbol-narrow':'1.2-2' }} CAD</p>
+        }
+        @if (item.variants.length) {
+          <form (submit)="add($event)">
+            <label for="product-option">Colour and size</label>
+            <select id="product-option" #option required [disabled]="checking()" (change)="select(option.value)">
+              <option value="" [selected]="!selectedVariant">Choose an option</option>
+              @for (variant of item.variants; track variant.id) {
+                <option [value]="variant.id" [disabled]="!variant.inStock" [selected]="selectedVariant?.id === variant.id">
+                  {{ variantLabel(variant) }}{{ variant.inStock ? '' : ' (sold out)' }}
+                </option>
+              }
+            </select>
+            <button class="add" type="submit" [disabled]="!selectedVariant?.inStock || checking() || product.isLoading()">
+              {{ checking() ? 'Checking…' : needsConfirmation() ? 'Confirm and add' : 'Add to basket' }}
+            </button>
+          </form>
+        } @else {
+          <p>Unavailable</p>
+        }
+        <p class="notice" role="status">{{ notice() }}</p>
+        @if (item.explain1 || item.explain2 || item.description1 || item.description2) {
+          <div class="description">
+            @if (item.explain1) { <p>{{ item.explain1 }}</p> }
+            @if (item.explain2) { <p>{{ item.explain2 }}</p> }
+            @if (item.description1) { <p>{{ item.description1 }}</p> }
+            @if (item.description2) { <p>{{ item.description2 }}</p> }
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (product.isLoading()) {
+    <p role="status">Loading product…</p>
+  } @else if (isMissing()) {
+    <h1>Product unavailable</h1>
+    <p>This product is no longer available.</p>
+  } @else {
+    <p role="alert">We couldn’t load this product.</p>
+    <button type="button" class="add" (click)="product.reload()">Try again</button>
+  }
+</section>

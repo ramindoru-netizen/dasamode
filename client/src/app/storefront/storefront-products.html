@@ -1,42 +1,121 @@
 <section class="products" aria-labelledby="storefront-products-heading">
+  @let active = filters();
   <header>
-    <h1 id="storefront-products-heading">{{ category() || 'Shop All' }}</h1>
-    <p>Sample collection · Prices in CAD</p>
+    <h1 id="storefront-products-heading">{{ categoryName() || 'Shop All' }}</h1>
+    @if (catalog.hasValue()) {
+      <p>Prices in {{ catalog.value().page.currency }}</p>
+    }
   </header>
 
-  <nav aria-label="Product categories">
-    <a routerLink="/products" [queryParams]="{ q: search() || null }" [attr.aria-current]="!category() ? 'page' : null">All</a>
-    @for (item of categories; track item) {
-      <a routerLink="/products" [queryParams]="{ category: item, q: search() || null }"
-        [attr.aria-current]="category() === item ? 'page' : null">{{ item }}</a>
-    }
-  </nav>
-
-  @if (search()) {
-    <p class="query">Search results for “{{ search() }}” ·
-      <a routerLink="/products" [queryParams]="{ category: category() }">Clear search</a>
+  @if (active.search) {
+    <p class="query">Search results for “{{ active.search }}” ·
+      <a routerLink="/products" [queryParams]="{ category: active.category || null }">Clear search</a>
     </p>
   }
   <p class="announcement" role="status">{{ lastAdded() }}</p>
 
-  <div class="products-grid">
-    @for (item of results(); track item.styleCode; let index = $index) {
-      <article>
-        <img [src]="image(item)" [alt]="item.name" width="400" height="500" [attr.loading]="index < 4 ? null : 'lazy'">
-        <h2>{{ item.name }}</h2>
-        <p>{{ item.price | currency:'CAD':'symbol-narrow':'1.2-2' }}</p>
-        <form (submit)="add($event, item, size)">
-          <select #size required [attr.aria-label]="'Size for ' + item.name">
-            <option value="" selected>Size</option>
-            @for (option of item.sizes; track option) {
-              <option [value]="option">{{ option }}</option>
+  @if (catalog.hasValue()) {
+    @let data = catalog.value();
+    <nav aria-label="Product categories">
+      <a routerLink="/products" [queryParams]="{ q: active.search || null }"
+        [attr.aria-current]="!active.category ? 'page' : null">All</a>
+      @for (category of data.categories; track category.id) {
+        <a routerLink="/products" [queryParams]="{ category: category.slug, q: active.search || null }"
+          [attr.aria-current]="active.category === category.slug ? 'page' : null">{{ category.name }}</a>
+      }
+    </nav>
+
+    <div class="products-grid">
+      @for (item of results(); track item.product.id; let index = $index) {
+        @let product = item.product;
+        @let selected = selectedVariant(product);
+        @let notice = basketNotices()[product.id];
+        @let checking = checkingProductId() === product.id;
+        @let confirmation = notice?.kind === 'price' || notice?.kind === 'option';
+        <article>
+          <a [routerLink]="['/products', product.slug]" [queryParams]="{ q: active.search || null, category: active.category || null, page: active.page > 1 ? active.page : null }">
+          @if (product.cover && !failedCovers().has(product.cover.url)) {
+            <img [src]="product.cover.url" [alt]="product.cover.altText || product.name" width="400" height="500"
+              [attr.loading]="index < 4 ? null : 'lazy'" (error)="hideCover(product.cover.url)">
+          } @else {
+            <div class="image-placeholder">Image unavailable</div>
+          }
+          <h2>{{ product.name }}</h2>
+          </a>
+          @if (selected || item.fromPrice !== null) {
+            <p>{{ !selected && item.pricesVary ? 'From ' : '' }}{{ (selected?.price ?? item.fromPrice)
+              | currency:data.page.currency:'symbol-narrow':'1.2-2' }}</p>
+          }
+          @if (item.canAdd) {
+            <form (submit)="add($event, product, data.page.currency)">
+              <select #optionSelect required [attr.aria-label]="'Colour and size for ' + product.name"
+                [disabled]="checking"
+                (change)="selectVariant(product.id, optionSelect.value)">
+                <option value="" [selected]="!selected">Choose an option</option>
+                @for (option of product.variants; track option.id) {
+                  <option [value]="option.id" [disabled]="!option.inStock" [selected]="selected?.id === option.id">
+                    {{ variantLabel(option) }}{{ option.inStock ? '' : ' (sold out)' }}
+                  </option>
+                }
+              </select>
+              <button class="catalog-button" type="submit"
+                [disabled]="!selected?.inStock || catalog.isLoading() || checkingProductId() !== null"
+                [attr.aria-label]="(confirmation ? 'Confirm and add ' : 'Add ') + product.name + ' to basket'">
+                {{ checking ? 'Checking…' : confirmation ? 'Confirm and add' : 'Add to basket' }}
+              </button>
+            </form>
+          } @else {
+            <p>{{ product.variants.length ? 'Sold out' : 'Unavailable' }}</p>
+          }
+          @switch (notice?.kind) {
+            @case ('price') {
+              @if (selected?.inStock) {
+                <p class="basket-notice" role="status">Price changed from
+                  {{ notice?.previousPrice | currency:data.page.currency:'symbol-narrow':'1.2-2' }} to
+                  {{ selected?.price | currency:data.page.currency:'symbol-narrow':'1.2-2' }}.
+                  Review the new price before adding.</p>
+              }
             }
-          </select>
-          <button type="submit" [attr.aria-label]="'Add ' + item.name + ' to basket'">Add to basket</button>
-        </form>
-      </article>
-    } @empty {
-      <p class="empty">No products found.</p>
+            @case ('option') {
+              <p class="basket-notice" role="status">This option changed. Review the updated selection before adding.</p>
+            }
+            @case ('unavailable') {
+              @if (!selected?.inStock) {
+                <p class="basket-notice" role="status">This option is no longer available.</p>
+              }
+            }
+            @case ('limit') {
+              <p class="basket-notice" role="status">Your basket already has all {{ selected?.availableQuantity }} available for this option.</p>
+            }
+            @case ('error') {
+              <p class="basket-notice" role="alert">We couldn’t check the current price and stock. Please try again.</p>
+            }
+          }
+        </article>
+      } @empty {
+        <p class="empty">No products found.</p>
+      }
+    </div>
+
+    @if (active.page > 1 || data.page.hasMore) {
+      <nav class="page-nav" aria-label="Product pages">
+        @if (active.page > 1) {
+          <a routerLink="/products" rel="prev"
+            [queryParams]="{ q: active.search || null, category: active.category || null, page: active.page > 2 ? active.page - 1 : null }">Previous</a>
+        }
+        <span>Page {{ active.page }}</span>
+        @if (data.page.hasMore) {
+          <a routerLink="/products" rel="next"
+            [queryParams]="{ q: active.search || null, category: active.category || null, page: active.page + 1 }">Next</a>
+        }
+      </nav>
     }
-  </div>
+  } @else if (catalog.isLoading()) {
+    <p class="empty" role="status">Loading products…</p>
+  } @else if (catalog.error()) {
+    <div class="empty" role="alert">
+      <p>We couldn’t load the products.</p>
+      <button class="catalog-button" type="button" (click)="catalog.reload()">Try again</button>
+    </div>
+  }
 </section>

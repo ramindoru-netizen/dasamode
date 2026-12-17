@@ -39,8 +39,12 @@ app.use(
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
+  const address = req.socket.localFamily === 'IPv6'
+    ? `[${req.socket.localAddress}]`
+    : req.socket.localAddress;
+  const catalogOrigin = process.env['DASAMODE_API_ORIGIN'] || `http://${address}:${req.socket.localPort}`;
   angularApp
-    .handle(req)
+    .handle(req, { catalogOrigin })
     .then((response) =>
       response ? writeResponseToNodeResponse(response, res) : next(),
     )

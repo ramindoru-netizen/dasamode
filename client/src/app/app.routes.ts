@@ -97,6 +97,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', title: 'DasaMode', loadComponent: () => import('./storefront/storefront-home').then(m => m.StorefrontHome) },
       { path: 'products', title: 'Shop | DasaMode', loadComponent: () => import('./storefront/storefront-products').then(m => m.StorefrontProducts) },
+      { path: 'products/:slug', title: 'Product | DasaMode', loadComponent: () => import('./storefront/product-detail').then(m => m.ProductDetail) },
     ],
   },
 ];

@@ -9,12 +9,19 @@ nav a:is(:hover, [aria-current]), .query a { text-decoration: underline; text-un
 .query { overflow-wrap: anywhere; }
 .products-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2.25rem); }
 article img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: center 28%; background: var(--stone); }
+.image-placeholder { display: grid; place-items: center; aspect-ratio: 4/5; background: var(--stone); color: var(--muted); font-size: .85rem; text-align: center; }
 article h2 { margin: .65rem 0 .3rem; font: 400 clamp(1.1rem, 2.4vw, 1.5rem)/1.15 var(--serif); }
+article > a { color: inherit; text-decoration: none; }
+article > a:hover h2 { text-decoration: underline; text-underline-offset: .2em; }
 article p { margin: 0 0 .6rem; font-size: .89rem; color: var(--muted); }
 form { display: flex; flex-wrap: wrap; gap: .4rem; }
-form :is(select, button) { min-height: 2.75rem; border: 1px solid var(--olive); padding: .3rem .55rem; background: var(--paper); color: var(--ink); font: .85rem system-ui, sans-serif; }
-form button { background: var(--olive); color: white; cursor: pointer; }
-form button:hover { background: var(--ink); }
+form select, .catalog-button { min-height: 2.75rem; max-width: 100%; border: 1px solid var(--olive); padding: .3rem .55rem; background: var(--paper); color: var(--ink); font: .85rem system-ui, sans-serif; }
+.catalog-button { background: var(--olive); color: white; cursor: pointer; }
+.catalog-button:hover:not(:disabled) { background: var(--ink); }
+.catalog-button:disabled { opacity: .6; cursor: default; }
+.basket-notice { margin-top: .45rem; }
+.page-nav { align-items: center; margin: 2rem 0 0; }
+.page-nav a { text-decoration: underline; }
 :is(button, select, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .empty { grid-column: 1/-1; text-align: center; margin-block: 2rem; }
 .announcement { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
