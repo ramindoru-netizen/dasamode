@@ -15,11 +15,18 @@ public class AdminUsersController(
     UserManager<IdentityUser> userManager,
     RoleManager<IdentityRole> roleManager) : ControllerBase
 {
+    private const string CustomerRole = "Customer";
+
     [HttpGet]
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
     {
         var users = await db.Users
             .AsNoTracking()
+            .Where(user => !(
+                from membership in db.UserRoles
+                join role in db.Roles on membership.RoleId equals role.Id
+                where membership.UserId == user.Id && role.NormalizedName == "CUSTOMER"
+                select membership).Any())
             .OrderBy(user => user.UserName)
             .Select(user => new
             {
@@ -44,6 +51,7 @@ public class AdminUsersController(
     {
         var roles = await db.Roles
             .AsNoTracking()
+            .Where(role => role.NormalizedName != "CUSTOMER")
             .OrderBy(role => role.Name)
             .Select(role => role.Name!)
             .ToListAsync(cancellationToken);
@@ -56,7 +64,7 @@ public class AdminUsersController(
     {
         var user = await userManager.FindByIdAsync(id);
 
-        if (user is null)
+        if (user is null || await userManager.IsInRoleAsync(user, CustomerRole))
         {
             return NotFound();
         }
@@ -84,7 +92,7 @@ public class AdminUsersController(
             cancellationToken);
 
         var user = await userManager.FindByIdAsync(id);
-        if (user is null)
+        if (user is null || await userManager.IsInRoleAsync(user, CustomerRole))
         {
             return NotFound();
         }
@@ -97,7 +105,8 @@ public class AdminUsersController(
         if (request.Role is not null)
         {
             var role = await roleManager.FindByNameAsync(request.Role.Trim());
-            if (role?.Name is not { } roleName)
+            if (role?.Name is not { } roleName ||
+                string.Equals(roleName, CustomerRole, StringComparison.OrdinalIgnoreCase))
             {
                 ModelState.AddModelError(nameof(request.Role), "Select an existing role.");
                 return ValidationProblem(ModelState);
@@ -192,7 +201,7 @@ public class AdminUsersController(
             cancellationToken);
 
         var user = await userManager.FindByIdAsync(id);
-        if (user is null)
+        if (user is null || await userManager.IsInRoleAsync(user, CustomerRole))
         {
             return NotFound();
         }
@@ -237,7 +246,8 @@ public class AdminUsersController(
         CancellationToken cancellationToken)
     {
         var role = await roleManager.FindByNameAsync(request.Role.Trim());
-        if (role?.Name is not { } roleName)
+        if (role?.Name is not { } roleName ||
+                string.Equals(roleName, CustomerRole, StringComparison.OrdinalIgnoreCase))
         {
             ModelState.AddModelError(nameof(request.Role), "Select an existing role.");
             return ValidationProblem(ModelState);

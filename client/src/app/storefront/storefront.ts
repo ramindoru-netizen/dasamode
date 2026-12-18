@@ -1,5 +1,5 @@
 import { CurrencyPipe, DOCUMENT } from '@angular/common';
-import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of } from 'rxjs';
@@ -29,6 +29,7 @@ export class Storefront {
   protected readonly refreshingBasket = signal(false);
   protected readonly basketFeedback = signal('');
   protected readonly basketReview = signal<{ id: number; variant: CatalogVariant } | null>(null);
+  protected readonly restoredReviews = signal<ReadonlyMap<number, CatalogVariant>>(new Map());
   protected readonly variantLabel = catalogVariantLabel;
   protected readonly panel = signal<Panel>('search');
   protected readonly titles: Record<Panel, string> = {
@@ -39,10 +40,31 @@ export class Storefront {
     contact: 'Contact',
   };
 
+  constructor() {
+    afterNextRender(() => {
+      this.basket.restore();
+      this.refreshBasket();
+    });
+  }
+
+  protected acceptRestoredVariant(id: number): void {
+    const variant = this.restoredReviews().get(id);
+    if (!variant || !this.basket.quantityOf(id)) return;
+    this.basket.acceptVariant(id, variant);
+    this.clearRestoredReview(id);
+  }
+
+  private clearRestoredReview(id: number): void {
+    this.restoredReviews.update(reviews => {
+      const next = new Map(reviews);
+      next.delete(id);
+      return next;
+    });
+  }
+
   protected openPanel(dialog: HTMLDialogElement, panel: Panel): void {
     this.panel.set(panel);
     if (panel === 'basket') {
-      this.basketFeedback.set('');
       this.basketReview.set(null);
     }
     this.changeDetector.detectChanges();
@@ -61,11 +83,14 @@ export class Storefront {
     this.basket.removeOne(item.id);
     if (this.basketReview()?.id === item.id) this.basketReview.set(null);
     this.basketFeedback.set('');
-    if (item.quantity === 1) closeButton.focus();
+    if (item.quantity === 1) {
+      this.clearRestoredReview(item.id);
+      closeButton.focus();
+    }
   }
 
   protected increaseBasketUnit(item: BasketItem): void {
-    if (this.refreshingBasket() || this.basket.isChecking(item.id) || item.quantity >= item.availableQuantity) return;
+    if (this.restoredReviews().has(item.id) || this.refreshingBasket() || this.basket.isChecking(item.id) || item.quantity >= item.availableQuantity) return;
 
     const review = this.basketReview();
     const reviewedVariant = review?.id === item.id ? review.variant : null;
@@ -102,7 +127,16 @@ export class Storefront {
 
     const checks = this.basket.items().filter(item => !this.basket.isChecking(item.id))
       .map(item => this.basket.checkStock(item.product.id, item.id).pipe(
-        map(({ adjusted }) => ({ adjusted, failed: false })),
+        map(({ adjusted, variant }) => {
+          const current = this.basket.items().find(entry => entry.id === item.id);
+          if (current && variant && (current.unitPrice !== variant.price ||
+              current.option !== catalogVariantLabel(variant))) {
+            this.restoredReviews.update(reviews => new Map(reviews).set(item.id, variant));
+          } else {
+            this.clearRestoredReview(item.id);
+          }
+          return { adjusted, failed: false };
+        }),
         catchError(() => of({ adjusted: false, failed: true })),
       ));
     if (!checks.length) return;

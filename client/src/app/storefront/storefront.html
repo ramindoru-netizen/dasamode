@@ -63,6 +63,9 @@
     }
     @case ('basket') {
       @let review = basketReview();
+      @if (basket.persistenceFailed()) {
+        <p role="status">Your browser could not save your basket. Items may be lost when you leave.</p>
+      }
       <div role="status">
         @if (refreshingBasket()) {
           <p>Checking stock…</p>
@@ -76,6 +79,7 @@
       } @else {
         <ul class="basket-items">
           @for (item of basket.items(); track item.id) {
+            @let restoredReview = restoredReviews().get(item.id);
             <li>
               <div class="basket-image" aria-hidden="true">
                 @if (item.product.cover) {
@@ -90,10 +94,15 @@
                     [attr.aria-label]="'Remove one ' + item.product.name + ', ' + item.option">−</button>
                   <span aria-live="polite" [attr.aria-label]="'Quantity ' + item.quantity">{{ item.quantity }}</span>
                   <button type="button" (click)="increaseBasketUnit(item)"
-                    [disabled]="refreshingBasket() || basket.isChecking(item.id) || item.quantity >= item.availableQuantity || review?.id === item.id"
+                    [disabled]="refreshingBasket() || basket.isChecking(item.id) || item.quantity >= item.availableQuantity || review?.id === item.id || !!restoredReview"
                     [attr.aria-label]="'Add one ' + item.product.name + ', ' + item.option">+</button>
                 </div>
-                @if (item.quantity >= item.availableQuantity) {
+                @if (restoredReview) {
+                  <p class="basket-limit" role="status">Price or option changed: {{ variantLabel(restoredReview) }} ·
+                    {{ restoredReview.price | currency:item.currency:'symbol-narrow':'1.2-2' }} each</p>
+                  <button class="text-button" type="button" (click)="acceptRestoredVariant(item.id)"
+                    [disabled]="refreshingBasket() || basket.isChecking(item.id)">Accept change</button>
+                } @else if (item.quantity >= item.availableQuantity) {
                   <p class="basket-limit">Stock limit reached</p>
                 } @else if (review && review.id === item.id) {
                   <p class="basket-limit" role="status">Current option: {{ variantLabel(review.variant) }} ·
@@ -106,6 +115,9 @@
             </li>
           }
         </ul>
+        @if (restoredReviews().size > 0) {
+          <p>Review changed items to update your subtotal.</p>
+        }
         <p class="basket-subtotal"><strong>Subtotal</strong><strong>{{ basket.subtotal() | currency:basket.currency():'symbol-narrow':'1.2-2' }} {{ basket.currency() }}</strong></p>
         <p>Checkout will be available when the store opens.</p>
       }
