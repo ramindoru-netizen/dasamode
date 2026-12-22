@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -22,10 +24,11 @@ describe('restoring the storefront basket', () => {
     }));
     TestBed.configureTestingModule({
       imports: [Storefront],
-      providers: [provideRouter([]), { provide: CatalogService, useValue: { getVariant } }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: CatalogService, useValue: { getVariant } }],
     });
     const fixture = TestBed.createComponent(Storefront);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/customer/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;

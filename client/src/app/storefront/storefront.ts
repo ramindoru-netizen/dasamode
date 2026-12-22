@@ -1,22 +1,24 @@
 import { CurrencyPipe, DOCUMENT } from '@angular/common';
-import { afterNextRender, ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, finalize, forkJoin, map, of } from 'rxjs';
+import { catchError, finalize, forkJoin, interval, map, of, Subscription, timeout } from 'rxjs';
 import { catalogVariantLabel, type CatalogVariant } from './catalog.service';
 import { StorefrontBasket, type BasketItem } from './storefront-basket';
+import { CustomerSignIn } from './customer-sign-in/customer-sign-in';
+import { CustomerAuthService, type CustomerSession } from './customer-sign-in/customer-auth.service';
 
 type Panel = 'search' | 'account' | 'basket' | 'about' | 'contact';
 
 @Component({
   selector: 'app-storefront',
-  imports: [CurrencyPipe, RouterLink, RouterLinkActive, RouterOutlet],
-  providers: [StorefrontBasket],
+  imports: [CurrencyPipe, RouterLink, RouterLinkActive, RouterOutlet, CustomerSignIn],
+  providers: [StorefrontBasket, CustomerAuthService],
   templateUrl: './storefront.html',
   styleUrls: ['./storefront.css', './storefront-panels.css'],
   host: {
-    '(document:visibilitychange)': 'refreshOpenBasket()',
-    '(window:focus)': 'refreshOpenBasket()',
+    '(document:visibilitychange)': 'refreshStorefront()',
+    '(window:focus)': 'refreshStorefront()',
   },
 })
 export class Storefront {
@@ -25,6 +27,8 @@ export class Storefront {
   private readonly panelDialog = viewChild<ElementRef<HTMLDialogElement>>('panelDialog');
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly customerApi = inject(CustomerAuthService);
+  private sessionCheck?: Subscription;
   protected readonly basket = inject(StorefrontBasket);
   protected readonly refreshingBasket = signal(false);
   protected readonly basketFeedback = signal('');
@@ -32,6 +36,11 @@ export class Storefront {
   protected readonly restoredReviews = signal<ReadonlyMap<number, CatalogVariant>>(new Map());
   protected readonly variantLabel = catalogVariantLabel;
   protected readonly panel = signal<Panel>('search');
+  protected readonly accountOpen = signal(false);
+  protected readonly customerSession = signal<CustomerSession | null>(null);
+  protected readonly customerName = computed(() => this.customerSession()?.email.split('@')[0] || 'Account');
+  protected readonly customerInitials = computed(() => Array.from(this.customerName()).slice(0, 2).join('').toUpperCase());
+  protected readonly customerSignIn = viewChild(CustomerSignIn);
   protected readonly titles: Record<Panel, string> = {
     search: 'Search products',
     account: 'Sign in',
@@ -44,6 +53,10 @@ export class Storefront {
     afterNextRender(() => {
       this.basket.restore();
       this.refreshBasket();
+      this.refreshCustomerSession();
+      interval(60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        if (this.customerSession() && this.document.visibilityState === 'visible') this.refreshCustomerSession();
+      });
     });
   }
 
@@ -63,13 +76,51 @@ export class Storefront {
   }
 
   protected openPanel(dialog: HTMLDialogElement, panel: Panel): void {
+    if (panel === 'account') this.sessionCheck?.unsubscribe();
     this.panel.set(panel);
+    this.accountOpen.set(panel === 'account');
     if (panel === 'basket') {
       this.basketReview.set(null);
     }
     this.changeDetector.detectChanges();
     dialog.showModal();
     if (panel === 'basket') this.refreshBasket();
+  }
+
+  protected dismissPanel(dialog: HTMLDialogElement): void {
+    if (this.customerSignIn()?.busy()) return;
+    dialog.close();
+  }
+
+  protected preventBusyAccountClose(event: Event): void {
+    if (this.customerSignIn()?.busy()) event.preventDefault();
+  }
+
+  protected refreshStorefront(): void {
+    if (this.document.visibilityState !== 'visible') return;
+    this.refreshOpenBasket();
+    this.refreshCustomerSession();
+  }
+
+  private refreshCustomerSession(): void {
+    if (this.accountOpen()) {
+      this.customerSignIn()?.refreshSignedInSession();
+      return;
+    }
+    if (this.sessionCheck && !this.sessionCheck.closed) return;
+    this.sessionCheck = this.customerApi.me().pipe(
+      timeout(15_000),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: session => this.customerSession.set(session),
+      // The server is the authority; do not retain a name on a failed or expired session.
+      error: () => this.customerSession.set(null),
+    });
+  }
+
+  protected updateCustomerSession(session: CustomerSession | null): void {
+    this.sessionCheck?.unsubscribe();
+    this.customerSession.set(session);
   }
 
   protected refreshOpenBasket(): void {

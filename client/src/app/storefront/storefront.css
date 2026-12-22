@@ -79,3 +79,15 @@ main { min-block-size: 50vh; }
   .site-actions button { flex-direction: column; gap: 0; min-width: 2.8rem; font-size: .64rem; }
   .basket-count { position: absolute; top: 0; right: -.15rem; }
 }
+
+.account-avatar {
+  display: inline-grid; place-items: center;
+  width: 1.7rem; height: 1.7rem; flex: 0 0 1.7rem;
+  border-radius: 50%; background: var(--olive); color: white;
+  font-size: .72rem; font-weight: 600; line-height: 1;
+}
+.account-name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 35rem) {
+  .account-name { max-width: 8ch; }
+  .account-avatar { width: 1.35rem; height: 1.35rem; flex-basis: 1.35rem; font-size: .65rem; }
+}
