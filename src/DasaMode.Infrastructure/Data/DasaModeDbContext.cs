@@ -1,4 +1,5 @@
 using DasaMode.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,11 +30,182 @@ public class DasaModeDbContext : IdentityDbContext
     public DbSet<ProductDepartment> ProductDepartments => Set<ProductDepartment>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<CustomerProfile> CustomerProfiles => Set<CustomerProfile>();
+    public DbSet<Country> Countries => Set<Country>();
+    public DbSet<Province> Provinces => Set<Province>();
+    public DbSet<City> Cities => Set<City>();
+    public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<CustomerProfile>(entity =>
+        {
+            entity.ToTable("CustomerProfiles", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_CustomerProfiles_Gender",
+                    "[Gender] IS NULL OR [Gender] BETWEEN 1 AND 4");
+            });
+
+            entity.Property(profile => profile.UserId)
+                .IsRequired()
+                .HasMaxLength(450);
+
+            entity.Property(profile => profile.FirstName)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(profile => profile.LastName)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(profile => profile.Gender)
+                .HasColumnType("tinyint");
+
+            entity.Property(profile => profile.DateOfBirth)
+                .HasColumnType("date");
+
+            entity.Property(profile => profile.CreatedAtUtc)
+                .HasColumnType("datetime2")
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.Property(profile => profile.UpdatedAtUtc)
+                .HasColumnType("datetime2");
+
+            entity.HasIndex(profile => profile.UserId)
+                .IsUnique();
+
+            entity.HasOne<IdentityUser>()
+                .WithOne()
+                .HasForeignKey<CustomerProfile>(profile => profile.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Country>(entity =>
+        {
+            entity.ToTable("Countries");
+
+            entity.Property(country => country.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(country => country.Code)
+                .IsRequired()
+                .HasMaxLength(2);
+
+            entity.Property(country => country.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasIndex(country => country.Code)
+                .IsUnique();
+        });
+
+        modelBuilder.Entity<Province>(entity =>
+        {
+            entity.ToTable("Provinces");
+
+            entity.Property(province => province.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(province => province.Code)
+                .IsRequired()
+                .HasMaxLength(10);
+
+            entity.Property(province => province.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasIndex(province => new { province.CountryId, province.Code })
+                .IsUnique();
+
+            entity.HasOne(province => province.Country)
+                .WithMany(country => country.Provinces)
+                .HasForeignKey(province => province.CountryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<City>(entity =>
+        {
+            entity.ToTable("Cities");
+
+            entity.Property(city => city.Name)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(city => city.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasIndex(city => new { city.ProvinceId, city.Name });
+
+            entity.HasOne(city => city.Province)
+                .WithMany(province => province.Cities)
+                .HasForeignKey(city => city.ProvinceId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CustomerAddress>(entity =>
+        {
+            entity.ToTable("CustomerAddresses");
+
+            entity.Property(address => address.Label)
+                .HasMaxLength(50);
+
+            entity.Property(address => address.FirstName)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(address => address.LastName)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(address => address.Company)
+                .HasMaxLength(150);
+
+            entity.Property(address => address.AddressLine1)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            entity.Property(address => address.AddressLine2)
+                .HasMaxLength(200);
+
+            entity.Property(address => address.PostalCode)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(address => address.PhoneNumber)
+                .HasMaxLength(30);
+
+            entity.Property(address => address.CreatedAtUtc)
+                .HasColumnType("datetime2")
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.Property(address => address.UpdatedAtUtc)
+                .HasColumnType("datetime2");
+
+            // Distinct model index names are necessary because both use the same FK.
+            entity.HasIndex(address => address.CustomerProfileId,
+                    "IX_CustomerAddresses_DefaultShipping")
+                .IsUnique()
+                .HasFilter("[IsDefaultShipping] = 1");
+
+            entity.HasIndex(address => address.CustomerProfileId,
+                    "IX_CustomerAddresses_DefaultBilling")
+                .IsUnique()
+                .HasFilter("[IsDefaultBilling] = 1");
+
+            entity.HasOne(address => address.CustomerProfile)
+                .WithMany(profile => profile.Addresses)
+                .HasForeignKey(address => address.CustomerProfileId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(address => address.City)
+                .WithMany()
+                .HasForeignKey(address => address.CityId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
         modelBuilder.Entity<Department>(entity =>
         {
